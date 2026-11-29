@@ -57,7 +57,8 @@ a pasta antiga `meu_iptv/` é movida para `bukanero/`.
   Capturas em `linux/packaging/screenshots/` (lista de demonstração com conteúdo livre, nunca a do usuário).
 - Snap: receita em `snap/snapcraft.yaml` (core24, libmpv2 do Ubuntu, código só do que está commitado).
   Nova versão: subir `version` no snapcraft.yaml e no pubspec, commitar, `sg lxd -c "snapcraft pack"`,
-  testar com `sudo snap install --dangerous`, e `snapcraft upload --release=stable <arquivo>.snap`
+  testar com `sudo snap install --dangerous` e abrir com `snap run bukanero` (mostra erro de biblioteca
+  faltando), e `snapcraft upload --release=stable <arquivo>.snap`
   (publicar só com o ok do usuário).
 - PC antigo (Intel HD 4000) lento em 4K: rodar `vainfo` lá e mandar o desempenho.csv; provável falta do
   driver `i965-va-driver` (a HD 4000 não usa o intel-media-va-driver) e HEVC 4K sem decodificação na placa.
