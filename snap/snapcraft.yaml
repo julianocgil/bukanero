@@ -37,6 +37,10 @@ contact: https://github.com/julianocgil/bukanero/issues
 apps:
   bukanero:
     command: bin/bukanero
+    # O Ubuntu põe a BLAS e a LAPACK (dependências indiretas do mpv) em
+    # subpastas escolhidas por "alternatives", que o snap não segue.
+    environment:
+      LD_LIBRARY_PATH: $LD_LIBRARY_PATH:$SNAP/usr/lib/$CRAFT_ARCH_TRIPLET_BUILD_FOR/blas:$SNAP/usr/lib/$CRAFT_ARCH_TRIPLET_BUILD_FOR/lapack
     desktop: usr/share/applications/bukanero.desktop
     common-id: io.github.julianocgil.Bukanero
     extensions: [gnome]
