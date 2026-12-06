@@ -37,6 +37,8 @@ import 'profile_dialog.dart';
 import 'series_dialog.dart';
 import '../l10n/tr.dart';
 import '../data/account_info.dart';
+import '../data/snapshots.dart';
+import 'carousel_page.dart';
 
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
@@ -361,8 +363,14 @@ class _HomePageState extends State<HomePage> {
       },
       onEditProfile: () => unawaited(_editProfile()),
       accountInfo: _accountInfo,
+      carouselScreens: _carouselScreens,
+      onCarouselScreens: (int n) => _user?.setPref('carousel.screens', '$n'),
     ),
   );
+
+  /// Canais abertos ao mesmo tempo pelo carrossel (padrão 1).
+  int _carouselScreens() =>
+      int.tryParse(_user?.pref('carousel.screens') ?? '') ?? 1;
 
   /// Plano no servidor da lista (telas e validade), para as Configurações.
   Future<AccountInfo?> _accountInfo() async {
@@ -838,6 +846,7 @@ class _HomePageState extends State<HomePage> {
     deleteGroups(cur);
     deleteEpg(cur);
     deleteUserData(cur);
+    deleteSnapshots(cur);
     final List<Profile> rest = _profiles
         .where((Profile p) => p.id != cur.id)
         .toList();
@@ -1036,6 +1045,71 @@ class _HomePageState extends State<HomePage> {
         ),
       ),
     );
+  }
+
+  /// Carrossel do ao vivo com os canais da lista ao lado. O player principal
+  /// para (pausado, a conexão continuaria ocupando uma tela do plano) e
+  /// volta ao fechar, se nada for escolhido.
+  Future<void> _openCarousel() async {
+    final Profile? p = _profile;
+    final List<Channel>? list = _listCache;
+    if (p == null || list == null || _listSection != Section.live) return;
+    final ({
+      Channel card,
+      String url,
+      String label,
+      List<ChannelVersion> left,
+      Set<ChannelVersion> tried,
+    })?
+    live = _live;
+    final Playlist pl = _player.state.playlist;
+    final String? url = (pl.medias.isEmpty || pl.index >= pl.medias.length)
+        ? null
+        : pl.medias[pl.index].uri;
+    final bool wasPlaying = _player.state.playing;
+    final Duration pos = _player.state.position;
+    _playToken++;
+    _watchLive(null);
+    await _player.stop();
+    if (!mounted) return;
+    final SnapshotStore store = SnapshotStore.forProfile(p)..prune();
+    final int now = DateTime.now().millisecondsSinceEpoch ~/ 1000;
+    final Channel? c = await showCarousel(
+      context,
+      channels: List<Channel>.of(list),
+      store: store,
+      versionsOf: (Channel card) => card.isGroup
+          ? <Channel>[
+              for (final ChannelVersion v in _playOrder(card)) v.channel,
+            ]
+          : <Channel>[card],
+      nowOn: (Channel card) => _nowOn(card, now),
+      screens: _carouselScreens(),
+    );
+    if (!mounted) return;
+    if (c != null) {
+      _play(c);
+    } else if (live != null) {
+      // Volta o canal que estava tocando, com o vigia de travadas.
+      final int token = ++_playToken;
+      _watchLive(
+        live.card,
+        url: live.url,
+        label: live.label,
+        left: live.left,
+        tried: live.tried,
+      );
+      if (token == _playToken) unawaited(_player.open(Media(live.url)));
+    } else if (wasPlaying && url != null) {
+      // Filme ou episódio: volta no mesmo ponto.
+      await _player.open(Media(url));
+      if (pos > Duration.zero) {
+        await _player.stream.duration
+            .firstWhere((Duration d) => d > Duration.zero)
+            .timeout(const Duration(seconds: 15), onTimeout: () => pos);
+        await _player.seek(pos);
+      }
+    }
   }
 
   Future<void> _openGuide() async {
@@ -2168,6 +2242,12 @@ class _HomePageState extends State<HomePage> {
                   tooltip: tr.programGuide,
                   icon: const Icon(Icons.view_timeline_outlined),
                   onPressed: _epg == null ? null : _openGuide,
+                ),
+                const SizedBox(width: 8),
+                IconButton.filledTonal(
+                  tooltip: tr.carousel,
+                  icon: const Icon(Icons.view_carousel_outlined),
+                  onPressed: () => unawaited(_openCarousel()),
                 ),
               ],
             ],

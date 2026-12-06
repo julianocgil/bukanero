@@ -628,5 +628,61 @@
     }
   },
   "accountChecking": "Consultando o plano no servidor...",
-  "accountUnavailable": "O servidor não informou os dados do plano."
+  "accountUnavailable": "O servidor não informou os dados do plano.",
+  "carousel": "Carrossel",
+  "carouselEmpty": "Nenhum canal nesta lista.",
+  "carouselProgress": "{done} de {total} com imagem",
+  "@carouselProgress": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "carouselUpdating": "atualizando {name}",
+  "@carouselUpdating": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "carouselNoImage": "Sem imagem",
+  "carouselLoading": "Carregando",
+  "ageNow": "agora",
+  "ageMinutes": "há {n} min",
+  "@ageMinutes": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "ageHours": "há {n} h",
+  "@ageHours": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "ageDays": "há {n} d",
+  "@ageDays": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "carouselScreensTitle": "Carrossel: canais ao mesmo tempo",
+  "carouselScreensHint": "Com 2, as fotos saem quase no dobro da velocidade, mas usam 2 telas do plano.",
+  "carouselOne": "1",
+  "carouselTwo": "2",
+  "carouselTwoTitle": "Usar 2 telas no carrossel?",
+  "carouselTwoWarning": "O carrossel vai abrir dois canais ao mesmo tempo.\n• Se o seu plano só permite 1 tela, alguns canais vão ficar sem imagem.\n• Alguns servidores bloqueiam a conta por um tempo quando passam do limite de telas.\n• Usar mais telas do que o plano contratado pode ir contra o contrato com o seu provedor.\nDá para voltar para 1 aqui a qualquer momento.",
+  "carouselTwoConfirm": "Usar 2 telas",
+  "carouselRefresh": "Atualizar todas as imagens agora"
 }

@@ -776,4 +776,70 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get accountUnavailable =>
       'Le serveur n\'a pas indiqué les détails de l\'abonnement.';
+
+  @override
+  String get carousel => 'Carrousel';
+
+  @override
+  String get carouselEmpty => 'Aucune chaîne dans cette liste.';
+
+  @override
+  String carouselProgress(int done, int total) {
+    return '$done sur $total avec image';
+  }
+
+  @override
+  String carouselUpdating(String name) {
+    return 'mise à jour de $name';
+  }
+
+  @override
+  String get carouselNoImage => 'Pas d\'image';
+
+  @override
+  String get carouselLoading => 'Chargement';
+
+  @override
+  String get ageNow => 'maintenant';
+
+  @override
+  String ageMinutes(int n) {
+    return 'il y a $n min';
+  }
+
+  @override
+  String ageHours(int n) {
+    return 'il y a $n h';
+  }
+
+  @override
+  String ageDays(int n) {
+    return 'il y a $n j';
+  }
+
+  @override
+  String get carouselScreensTitle => 'Carrousel : chaînes en même temps';
+
+  @override
+  String get carouselScreensHint =>
+      'Avec 2, les images arrivent presque deux fois plus vite, mais utilisent 2 écrans du forfait.';
+
+  @override
+  String get carouselOne => '1';
+
+  @override
+  String get carouselTwo => '2';
+
+  @override
+  String get carouselTwoTitle => 'Utiliser 2 écrans dans le carrousel ?';
+
+  @override
+  String get carouselTwoWarning =>
+      'Le carrousel ouvrira deux chaînes en même temps.\n• Si votre forfait ne permet qu\'1 écran, certaines chaînes resteront sans image.\n• Certains serveurs bloquent le compte un moment quand la limite d\'écrans est dépassée.\n• Utiliser plus d\'écrans que prévu peut aller contre le contrat avec votre fournisseur.\nVous pouvez revenir à 1 ici à tout moment.';
+
+  @override
+  String get carouselTwoConfirm => 'Utiliser 2 écrans';
+
+  @override
+  String get carouselRefresh => 'Actualiser toutes les images maintenant';
 }

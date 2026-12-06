@@ -774,4 +774,70 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get accountUnavailable => 'Der Server hat keine Tarifdaten geliefert.';
+
+  @override
+  String get carousel => 'Karussell';
+
+  @override
+  String get carouselEmpty => 'Keine Sender in dieser Liste.';
+
+  @override
+  String carouselProgress(int done, int total) {
+    return '$done von $total mit Bild';
+  }
+
+  @override
+  String carouselUpdating(String name) {
+    return 'aktualisiere $name';
+  }
+
+  @override
+  String get carouselNoImage => 'Kein Bild';
+
+  @override
+  String get carouselLoading => 'Lädt';
+
+  @override
+  String get ageNow => 'jetzt';
+
+  @override
+  String ageMinutes(int n) {
+    return 'vor $n Min.';
+  }
+
+  @override
+  String ageHours(int n) {
+    return 'vor $n Std.';
+  }
+
+  @override
+  String ageDays(int n) {
+    return 'vor $n T.';
+  }
+
+  @override
+  String get carouselScreensTitle => 'Karussell: Sender gleichzeitig';
+
+  @override
+  String get carouselScreensHint =>
+      'Mit 2 kommen die Bilder fast doppelt so schnell, belegen aber 2 Bildschirme deines Tarifs.';
+
+  @override
+  String get carouselOne => '1';
+
+  @override
+  String get carouselTwo => '2';
+
+  @override
+  String get carouselTwoTitle => '2 Bildschirme im Karussell nutzen?';
+
+  @override
+  String get carouselTwoWarning =>
+      'Das Karussell öffnet zwei Sender gleichzeitig.\n• Erlaubt dein Tarif nur 1 Bildschirm, bleiben manche Sender ohne Bild.\n• Manche Server sperren das Konto eine Weile, wenn das Bildschirmlimit überschritten wird.\n• Mehr Bildschirme als gebucht zu nutzen, kann gegen den Vertrag mit deinem Anbieter verstoßen.\nDu kannst hier jederzeit zurück auf 1 stellen.';
+
+  @override
+  String get carouselTwoConfirm => '2 Bildschirme nutzen';
+
+  @override
+  String get carouselRefresh => 'Alle Bilder jetzt aktualisieren';
 }

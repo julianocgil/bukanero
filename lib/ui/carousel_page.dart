@@ -1,0 +1,494 @@
+import 'dart:async';
+import 'dart:io';
+import 'dart:math';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
+
+import '../data/epg.dart';
+import '../data/snapshots.dart';
+import '../domain/channel.dart';
+import '../l10n/tr.dart';
+import 'cover_image.dart';
+import 'snapshot_player.dart';
+
+/// Abre o carrossel do ao vivo: fotos do que está passando em [channels]
+/// (cartões, na ordem da lista), tiradas uma por vez ([screens] = 2: duas
+/// por vez). Devolve o cartão clicado, ou null.
+Future<Channel?> showCarousel(
+  BuildContext context, {
+  required List<Channel> channels,
+  required SnapshotStore store,
+  required List<Channel> Function(Channel card) versionsOf,
+  required Programme? Function(Channel card) nowOn,
+  required int screens,
+}) {
+  return showDialog<Channel>(
+    context: context,
+    builder: (BuildContext ctx) => Dialog.fullscreen(
+      child: _CarouselPage(
+        channels: channels,
+        store: store,
+        versionsOf: versionsOf,
+        nowOn: nowOn,
+        screens: screens,
+      ),
+    ),
+  );
+}
+
+/// "agora", "há 5 min", "há 2 h", "há 3 d".
+String snapshotAge(DateTime at, DateTime now) {
+  final Duration d = now.difference(at);
+  if (d.inMinutes < 1) return tr.ageNow;
+  if (d.inHours < 1) return tr.ageMinutes(d.inMinutes);
+  if (d.inDays < 1) return tr.ageHours(d.inHours);
+  return tr.ageDays(d.inDays);
+}
+
+class _CarouselPage extends StatefulWidget {
+  const _CarouselPage({
+    required this.channels,
+    required this.store,
+    required this.versionsOf,
+    required this.nowOn,
+    required this.screens,
+  });
+
+  final List<Channel> channels;
+  final SnapshotStore store;
+  final List<Channel> Function(Channel card) versionsOf;
+  final Programme? Function(Channel card) nowOn;
+
+  /// Quantos canais abrir ao mesmo tempo (1 ou 2, nas Configurações).
+  final int screens;
+
+  @override
+  State<_CarouselPage> createState() => _CarouselPageState();
+}
+
+class _CarouselPageState extends State<_CarouselPage> {
+  // Cartões montados agora (na tela ou quase): têm a vez na fila.
+  final Set<String> _visible = <String>{};
+  final Map<String, DateTime> _failedUntil = <String, DateTime>{};
+  final Set<String> _failed = <String>{};
+  // Muda a cada foto nova, para o cartão recarregar o arquivo.
+  final Map<String, int> _version = <String, int>{};
+  late final List<(String, List<Channel>)> _rows = _byGroup(widget.channels);
+  // Sendo fotografados agora: chave -> nome.
+  final Map<String, String> _busy = <String, String>{};
+  late final int _screens = widget.screens.clamp(1, 2);
+  int _workers = 0;
+  // Botão Atualizar: fotos de antes disto entram na fila como vencidas.
+  DateTime? _forcedAt;
+  final Set<SnapshotPlayer> _players = <SnapshotPlayer>{};
+  bool _closed = false;
+  Timer? _clock;
+
+  static List<(String, List<Channel>)> _byGroup(List<Channel> cs) {
+    final Map<String, List<Channel>> m = <String, List<Channel>>{};
+    for (final Channel c in cs) {
+      (m[c.group ?? ''] ??= <Channel>[]).add(c);
+    }
+    return <(String, List<Channel>)>[
+      for (final MapEntry<String, List<Channel>> e in m.entries)
+        (e.key, e.value),
+    ];
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    // Atualiza o "há X min" dos cartões.
+    _clock = Timer.periodic(const Duration(seconds: 30), (_) {
+      if (mounted) setState(() {});
+    });
+    _startWorkers();
+  }
+
+  void _startWorkers() {
+    while (_workers < _screens) {
+      _workers++;
+      unawaited(_run());
+    }
+  }
+
+  @override
+  void dispose() {
+    _closed = true;
+    _clock?.cancel();
+    // Fecha as conexões já, mesmo no meio de uma foto: o player principal
+    // vai voltar a tocar.
+    for (final SnapshotPlayer p in _players) {
+      unawaited(p.dispose());
+    }
+    super.dispose();
+  }
+
+  /// Um canal por vez, enquanto a tela estiver aberta. Cada um destes é
+  /// uma conexão no servidor.
+  Future<void> _run() async {
+    final SnapshotPlayer grabber = SnapshotPlayer();
+    _players.add(grabber);
+    try {
+      // Dá tempo do servidor liberar a conexão do player principal.
+      await Future<void>.delayed(const Duration(milliseconds: 1500));
+      while (!_closed) {
+        await _grabNext(grabber);
+      }
+    } finally {
+      _workers--;
+      _players.remove(grabber);
+      unawaited(grabber.dispose());
+    }
+  }
+
+  Future<void> _grabNext(SnapshotPlayer grabber) async {
+    final Channel? c = nextSnapshot(
+      cards: widget.channels,
+      visible: _visible,
+      takenAt: _queueTakenAt,
+      failedUntil: _failedUntil,
+      busy: _busy.keys.toSet(),
+      now: DateTime.now(),
+    );
+    if (c == null) {
+      await Future<void>.delayed(const Duration(seconds: 1));
+      return;
+    }
+    final String key = snapshotKey(c);
+    setState(() => _busy[key] = c.name);
+    List<Uint8List> img = const <Uint8List>[];
+    // A versão que abriria no player; se não abrir, a seguinte.
+    for (final Channel v in widget.versionsOf(c).take(2)) {
+      img = await grabber.grab(v.url);
+      if (img.isNotEmpty || _closed) break;
+    }
+    if (_closed) return;
+    setState(() {
+      _busy.remove(key);
+      if (img.isEmpty) {
+        _failed.add(key);
+        _failedUntil[key] = DateTime.now().add(const Duration(minutes: 10));
+      } else {
+        widget.store.save(
+          key,
+          img.first,
+          second: img.length > 1 ? img[1] : null,
+        );
+        _failed.remove(key);
+        _version[key] = (_version[key] ?? 0) + 1;
+      }
+    });
+  }
+
+  /// Hora da foto para a fila: depois do Atualizar, as anteriores contam
+  /// como velhas (na tela primeiro, como sempre).
+  DateTime? _queueTakenAt(String key) {
+    final DateTime? at = widget.store.takenAt(key);
+    final DateTime? forced = _forcedAt;
+    if (at == null || forced == null || !at.isBefore(forced)) return at;
+    return at.subtract(const Duration(days: 365));
+  }
+
+  void _refreshAll() => setState(() {
+    _forcedAt = DateTime.now();
+    _failedUntil.clear();
+  });
+
+  int get _withImage => widget.channels
+      .where((Channel c) => widget.store.takenAt(snapshotKey(c)) != null)
+      .length;
+
+  Widget _card(Channel c) {
+    final String key = snapshotKey(c);
+    return _CarouselCard(
+      key: ValueKey<String>(key),
+      channel: c,
+      file: widget.store.fileFor(key),
+      second: widget.store.hasSecond(key) ? widget.store.secondFor(key) : null,
+      takenAt: widget.store.takenAt(key),
+      version: _version[key] ?? 0,
+      loading: _busy.containsKey(key),
+      failed: _failed.contains(key),
+      programme: widget.nowOn(c),
+      onShown: () => _visible.add(key),
+      onHidden: () => _visible.remove(key),
+      onTap: () => Navigator.pop(context, c),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData t = Theme.of(context);
+    // Só rola para baixo: no computador a roda do mouse não rola fileiras
+    // para o lado. Cada categoria é um título e uma grade.
+    const SliverGridDelegate grid = SliverGridDelegateWithMaxCrossAxisExtent(
+      maxCrossAxisExtent: _CarouselCard.width,
+      mainAxisExtent: _CarouselCard.height,
+      crossAxisSpacing: 12,
+      mainAxisSpacing: 12,
+    );
+    final Widget body = widget.channels.isEmpty
+        ? Center(child: Text(tr.carouselEmpty))
+        : CustomScrollView(
+            slivers: <Widget>[
+              for (final (String group, List<Channel> cards)
+                  in _rows) ...<Widget>[
+                if (_rows.length > 1)
+                  SliverPadding(
+                    padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+                    sliver: SliverToBoxAdapter(
+                      child: Text(group, style: t.textTheme.titleMedium),
+                    ),
+                  ),
+                SliverPadding(
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+                  sliver: SliverGrid.builder(
+                    gridDelegate: grid,
+                    itemCount: cards.length,
+                    itemBuilder: (BuildContext ctx, int i) => _card(cards[i]),
+                  ),
+                ),
+              ],
+            ],
+          );
+    return Scaffold(
+      appBar: AppBar(
+        leading: IconButton(
+          tooltip: tr.close,
+          icon: const Icon(Icons.close),
+          onPressed: () => Navigator.pop(context),
+        ),
+        title: Text(tr.carousel),
+        actions: <Widget>[
+          IconButton(
+            tooltip: tr.carouselRefresh,
+            icon: const Icon(Icons.refresh),
+            onPressed: _refreshAll,
+          ),
+          const SizedBox(width: 8),
+        ],
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(24),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: Text(
+                <String>[
+                  tr.carouselProgress(_withImage, widget.channels.length),
+                  if (_busy.isNotEmpty)
+                    tr.carouselUpdating(_busy.values.join(', ')),
+                ].join(' · '),
+                style: t.textTheme.bodySmall?.copyWith(
+                  color: t.colorScheme.onSurfaceVariant,
+                ),
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+          ),
+        ),
+      ),
+      body: body,
+    );
+  }
+}
+
+class _CarouselCard extends StatefulWidget {
+  const _CarouselCard({
+    required this.channel,
+    required this.file,
+    required this.takenAt,
+    required this.version,
+    required this.second,
+    required this.loading,
+    required this.failed,
+    required this.programme,
+    required this.onShown,
+    required this.onHidden,
+    required this.onTap,
+    super.key,
+  });
+
+  static const double width = 220;
+  static const double height = 172;
+
+  final Channel channel;
+  final File file;
+  final File? second;
+  final DateTime? takenAt;
+  final int version;
+  final bool loading;
+  final bool failed;
+  final Programme? programme;
+  final VoidCallback onShown;
+  final VoidCallback onHidden;
+  final VoidCallback onTap;
+
+  @override
+  State<_CarouselCard> createState() => _CarouselCardState();
+}
+
+class _CarouselCardState extends State<_CarouselCard> {
+  static final Random _rnd = Random();
+  // Cada cartão troca de foto no seu ritmo (começo, intervalo e transição
+  // sorteados), para a tela não mudar toda de uma vez.
+  bool _on = false;
+  Timer? _flip;
+  late final Duration _fade = Duration(milliseconds: 500 + _rnd.nextInt(900));
+
+  @override
+  void initState() {
+    super.initState();
+    widget.onShown();
+    _flip = Timer(Duration(milliseconds: _rnd.nextInt(3000)), _next);
+  }
+
+  void _next() {
+    if (!mounted) return;
+    if (widget.second != null) setState(() => _on = !_on);
+    _flip = Timer(Duration(milliseconds: 1500 + _rnd.nextInt(3000)), _next);
+  }
+
+  @override
+  void didUpdateWidget(_CarouselCard old) {
+    super.didUpdateWidget(old);
+    if (old.version != widget.version) {
+      unawaited(FileImage(widget.file).evict());
+      final File? b = widget.second;
+      if (b != null) unawaited(FileImage(b).evict());
+    }
+  }
+
+  @override
+  void dispose() {
+    _flip?.cancel();
+    widget.onHidden();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData t = Theme.of(context);
+    final DateTime? at = widget.takenAt;
+    final Programme? p = widget.programme;
+    return Card(
+      clipBehavior: Clip.antiAlias,
+      margin: EdgeInsets.zero,
+      child: InkWell(
+        onTap: widget.onTap,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            Expanded(
+              child: Stack(
+                fit: StackFit.expand,
+                children: <Widget>[
+                  if (at != null) ...<Widget>[
+                    Image.file(
+                      widget.file,
+                      key: ValueKey<int>(widget.version),
+                      fit: BoxFit.cover,
+                      cacheWidth: 440,
+                      gaplessPlayback: true,
+                    ),
+                    if (widget.second case final File b)
+                      AnimatedOpacity(
+                        opacity: _on ? 1 : 0,
+                        duration: _fade,
+                        child: Image.file(
+                          b,
+                          key: ValueKey<int>(widget.version),
+                          fit: BoxFit.cover,
+                          cacheWidth: 440,
+                          gaplessPlayback: true,
+                        ),
+                      ),
+                  ] else
+                    ColoredBox(
+                      color: t.colorScheme.surfaceContainerHighest,
+                      child: Padding(
+                        padding: const EdgeInsets.all(24),
+                        child: CoverImage(
+                          url: widget.channel.logo,
+                          icon: Icons.tv,
+                          fit: BoxFit.contain,
+                          cacheWidth: 160,
+                        ),
+                      ),
+                    ),
+                  if (at != null || widget.loading || widget.failed)
+                    Positioned(
+                      right: 6,
+                      bottom: 6,
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          color: Colors.black.withValues(alpha: 0.65),
+                          borderRadius: BorderRadius.circular(6),
+                        ),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 6,
+                            vertical: 3,
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: <Widget>[
+                              if (widget.loading) ...<Widget>[
+                                const SizedBox(
+                                  width: 10,
+                                  height: 10,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                    color: Colors.white,
+                                  ),
+                                ),
+                                const SizedBox(width: 6),
+                              ],
+                              Text(
+                                widget.failed && !widget.loading
+                                    ? tr.carouselNoImage
+                                    : at != null
+                                    ? snapshotAge(at, DateTime.now())
+                                    : tr.carouselLoading,
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 11,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(10, 8, 10, 0),
+              child: Text(
+                widget.channel.name,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: t.textTheme.titleSmall,
+              ),
+            ),
+            if (p != null)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(10, 2, 10, 0),
+                child: Text(
+                  p.title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: t.textTheme.bodySmall?.copyWith(
+                    color: t.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}

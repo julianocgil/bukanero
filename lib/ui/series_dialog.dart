@@ -193,15 +193,17 @@ class _SeriesPanelState extends State<SeriesPanel> {
                 const SizedBox(height: 4),
                 _header(t, plot),
                 const SizedBox(height: 16),
-                SizedBox(
-                  height: 40,
-                  child: ListView(
-                    scrollDirection: Axis.horizontal,
-                    children: <Widget>[
-                      for (final int s in _seasons.keys)
-                        Padding(
-                          padding: const EdgeInsets.only(right: 8),
-                          child: ChoiceChip(
+                // Quebra em linhas: no computador a roda do mouse não rola
+                // uma fileira para o lado.
+                ConstrainedBox(
+                  constraints: const BoxConstraints(maxHeight: 132),
+                  child: SingleChildScrollView(
+                    child: Wrap(
+                      spacing: 8,
+                      runSpacing: 4,
+                      children: <Widget>[
+                        for (final int s in _seasons.keys)
+                          ChoiceChip(
                             label: Text(s == 0 ? tr.specials : tr.seasonN(s)),
                             selected: s == _season,
                             onSelected: (bool _) {
@@ -212,8 +214,8 @@ class _SeriesPanelState extends State<SeriesPanel> {
                               if (_pages.hasClients) _pages.jumpToPage(0);
                             },
                           ),
-                        ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
                 const SizedBox(height: 12),

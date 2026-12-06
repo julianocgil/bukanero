@@ -27,6 +27,8 @@ class SettingsActions {
     required this.onResetVersions,
     required this.onEditProfile,
     required this.accountInfo,
+    required this.carouselScreens,
+    required this.onCarouselScreens,
   });
 
   final bool Function() grouping;
@@ -47,6 +49,10 @@ class SettingsActions {
 
   /// Consulta o plano no servidor da lista (null se não der).
   final Future<AccountInfo?> Function() accountInfo;
+
+  /// Canais que o carrossel abre ao mesmo tempo (1 ou 2).
+  final int Function() carouselScreens;
+  final ValueChanged<int> onCarouselScreens;
 }
 
 Map<int, String> get _refreshOptions => <int, String>{
@@ -322,6 +328,53 @@ Future<void> showSettings(BuildContext context, SettingsActions a) {
                             ),
                           );
                         },
+                  ),
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: Text(tr.carouselScreensTitle),
+                    subtitle: Text(tr.carouselScreensHint),
+                    trailing: SegmentedButton<int>(
+                      showSelectedIcon: false,
+                      segments: <ButtonSegment<int>>[
+                        ButtonSegment<int>(
+                          value: 1,
+                          label: Text(tr.carouselOne),
+                        ),
+                        ButtonSegment<int>(
+                          value: 2,
+                          label: Text(tr.carouselTwo),
+                        ),
+                      ],
+                      selected: <int>{a.carouselScreens()},
+                      onSelectionChanged: (Set<int> v) async {
+                        final int n = v.first;
+                        if (n > 1) {
+                          final bool? ok = await showDialog<bool>(
+                            context: ctx,
+                            builder: (BuildContext c2) => AlertDialog(
+                              title: Text(tr.carouselTwoTitle),
+                              content: SizedBox(
+                                width: 480,
+                                child: Text(tr.carouselTwoWarning),
+                              ),
+                              actions: <Widget>[
+                                TextButton(
+                                  onPressed: () => Navigator.pop(c2),
+                                  child: Text(tr.cancel),
+                                ),
+                                FilledButton(
+                                  onPressed: () => Navigator.pop(c2, true),
+                                  child: Text(tr.carouselTwoConfirm),
+                                ),
+                              ],
+                            ),
+                          );
+                          if (ok != true) return;
+                        }
+                        a.onCarouselScreens(n);
+                        refresh(() {});
+                      },
+                    ),
                   ),
                   OutlinedButton.icon(
                     icon: const Icon(Icons.manage_accounts_outlined),

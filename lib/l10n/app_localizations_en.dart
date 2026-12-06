@@ -769,4 +769,70 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get accountUnavailable =>
       'The server did not report the plan details.';
+
+  @override
+  String get carousel => 'Carousel';
+
+  @override
+  String get carouselEmpty => 'No channels in this list.';
+
+  @override
+  String carouselProgress(int done, int total) {
+    return '$done of $total with a picture';
+  }
+
+  @override
+  String carouselUpdating(String name) {
+    return 'updating $name';
+  }
+
+  @override
+  String get carouselNoImage => 'No picture';
+
+  @override
+  String get carouselLoading => 'Loading';
+
+  @override
+  String get ageNow => 'now';
+
+  @override
+  String ageMinutes(int n) {
+    return '$n min ago';
+  }
+
+  @override
+  String ageHours(int n) {
+    return '$n h ago';
+  }
+
+  @override
+  String ageDays(int n) {
+    return '$n d ago';
+  }
+
+  @override
+  String get carouselScreensTitle => 'Carousel: channels at once';
+
+  @override
+  String get carouselScreensHint =>
+      'With 2, pictures come almost twice as fast, but use 2 screens of your plan.';
+
+  @override
+  String get carouselOne => '1';
+
+  @override
+  String get carouselTwo => '2';
+
+  @override
+  String get carouselTwoTitle => 'Use 2 screens in the carousel?';
+
+  @override
+  String get carouselTwoWarning =>
+      'The carousel will open two channels at the same time.\n• If your plan only allows 1 screen, some channels will have no picture.\n• Some servers block the account for a while when the screen limit is exceeded.\n• Using more screens than your plan allows may break your agreement with your provider.\nYou can switch back to 1 here at any time.';
+
+  @override
+  String get carouselTwoConfirm => 'Use 2 screens';
+
+  @override
+  String get carouselRefresh => 'Refresh all pictures now';
 }

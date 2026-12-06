@@ -1389,6 +1389,114 @@ abstract class AppLocalizations {
   /// In pt, this message translates to:
   /// **'O servidor não informou os dados do plano.'**
   String get accountUnavailable;
+
+  /// No description provided for @carousel.
+  ///
+  /// In pt, this message translates to:
+  /// **'Carrossel'**
+  String get carousel;
+
+  /// No description provided for @carouselEmpty.
+  ///
+  /// In pt, this message translates to:
+  /// **'Nenhum canal nesta lista.'**
+  String get carouselEmpty;
+
+  /// No description provided for @carouselProgress.
+  ///
+  /// In pt, this message translates to:
+  /// **'{done} de {total} com imagem'**
+  String carouselProgress(int done, int total);
+
+  /// No description provided for @carouselUpdating.
+  ///
+  /// In pt, this message translates to:
+  /// **'atualizando {name}'**
+  String carouselUpdating(String name);
+
+  /// No description provided for @carouselNoImage.
+  ///
+  /// In pt, this message translates to:
+  /// **'Sem imagem'**
+  String get carouselNoImage;
+
+  /// No description provided for @carouselLoading.
+  ///
+  /// In pt, this message translates to:
+  /// **'Carregando'**
+  String get carouselLoading;
+
+  /// No description provided for @ageNow.
+  ///
+  /// In pt, this message translates to:
+  /// **'agora'**
+  String get ageNow;
+
+  /// No description provided for @ageMinutes.
+  ///
+  /// In pt, this message translates to:
+  /// **'há {n} min'**
+  String ageMinutes(int n);
+
+  /// No description provided for @ageHours.
+  ///
+  /// In pt, this message translates to:
+  /// **'há {n} h'**
+  String ageHours(int n);
+
+  /// No description provided for @ageDays.
+  ///
+  /// In pt, this message translates to:
+  /// **'há {n} d'**
+  String ageDays(int n);
+
+  /// No description provided for @carouselScreensTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Carrossel: canais ao mesmo tempo'**
+  String get carouselScreensTitle;
+
+  /// No description provided for @carouselScreensHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Com 2, as fotos saem quase no dobro da velocidade, mas usam 2 telas do plano.'**
+  String get carouselScreensHint;
+
+  /// No description provided for @carouselOne.
+  ///
+  /// In pt, this message translates to:
+  /// **'1'**
+  String get carouselOne;
+
+  /// No description provided for @carouselTwo.
+  ///
+  /// In pt, this message translates to:
+  /// **'2'**
+  String get carouselTwo;
+
+  /// No description provided for @carouselTwoTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Usar 2 telas no carrossel?'**
+  String get carouselTwoTitle;
+
+  /// No description provided for @carouselTwoWarning.
+  ///
+  /// In pt, this message translates to:
+  /// **'O carrossel vai abrir dois canais ao mesmo tempo.\n• Se o seu plano só permite 1 tela, alguns canais vão ficar sem imagem.\n• Alguns servidores bloqueiam a conta por um tempo quando passam do limite de telas.\n• Usar mais telas do que o plano contratado pode ir contra o contrato com o seu provedor.\nDá para voltar para 1 aqui a qualquer momento.'**
+  String get carouselTwoWarning;
+
+  /// No description provided for @carouselTwoConfirm.
+  ///
+  /// In pt, this message translates to:
+  /// **'Usar 2 telas'**
+  String get carouselTwoConfirm;
+
+  /// No description provided for @carouselRefresh.
+  ///
+  /// In pt, this message translates to:
+  /// **'Atualizar todas as imagens agora'**
+  String get carouselRefresh;
 }
 
 class _AppLocalizationsDelegate

@@ -770,4 +770,70 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get accountUnavailable => 'El servidor no informó los datos del plan.';
+
+  @override
+  String get carousel => 'Carrusel';
+
+  @override
+  String get carouselEmpty => 'No hay canales en esta lista.';
+
+  @override
+  String carouselProgress(int done, int total) {
+    return '$done de $total con imagen';
+  }
+
+  @override
+  String carouselUpdating(String name) {
+    return 'actualizando $name';
+  }
+
+  @override
+  String get carouselNoImage => 'Sin imagen';
+
+  @override
+  String get carouselLoading => 'Cargando';
+
+  @override
+  String get ageNow => 'ahora';
+
+  @override
+  String ageMinutes(int n) {
+    return 'hace $n min';
+  }
+
+  @override
+  String ageHours(int n) {
+    return 'hace $n h';
+  }
+
+  @override
+  String ageDays(int n) {
+    return 'hace $n d';
+  }
+
+  @override
+  String get carouselScreensTitle => 'Carrusel: canales a la vez';
+
+  @override
+  String get carouselScreensHint =>
+      'Con 2, las imágenes salen casi el doble de rápido, pero usan 2 pantallas del plan.';
+
+  @override
+  String get carouselOne => '1';
+
+  @override
+  String get carouselTwo => '2';
+
+  @override
+  String get carouselTwoTitle => '¿Usar 2 pantallas en el carrusel?';
+
+  @override
+  String get carouselTwoWarning =>
+      'El carrusel abrirá dos canales a la vez.\n• Si tu plan solo permite 1 pantalla, algunos canales quedarán sin imagen.\n• Algunos servidores bloquean la cuenta por un tiempo cuando se supera el límite de pantallas.\n• Usar más pantallas de las contratadas puede ir en contra del contrato con tu proveedor.\nPuedes volver a 1 aquí en cualquier momento.';
+
+  @override
+  String get carouselTwoConfirm => 'Usar 2 pantallas';
+
+  @override
+  String get carouselRefresh => 'Actualizar todas las imágenes ahora';
 }

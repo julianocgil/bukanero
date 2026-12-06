@@ -773,4 +773,70 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get accountUnavailable => 'Il server non ha fornito i dati del piano.';
+
+  @override
+  String get carousel => 'Carosello';
+
+  @override
+  String get carouselEmpty => 'Nessun canale in questo elenco.';
+
+  @override
+  String carouselProgress(int done, int total) {
+    return '$done di $total con immagine';
+  }
+
+  @override
+  String carouselUpdating(String name) {
+    return 'aggiornamento di $name';
+  }
+
+  @override
+  String get carouselNoImage => 'Nessuna immagine';
+
+  @override
+  String get carouselLoading => 'Caricamento';
+
+  @override
+  String get ageNow => 'ora';
+
+  @override
+  String ageMinutes(int n) {
+    return '$n min fa';
+  }
+
+  @override
+  String ageHours(int n) {
+    return '$n h fa';
+  }
+
+  @override
+  String ageDays(int n) {
+    return '$n g fa';
+  }
+
+  @override
+  String get carouselScreensTitle => 'Carosello: canali insieme';
+
+  @override
+  String get carouselScreensHint =>
+      'Con 2 le immagini arrivano quasi al doppio della velocità, ma usano 2 schermi del piano.';
+
+  @override
+  String get carouselOne => '1';
+
+  @override
+  String get carouselTwo => '2';
+
+  @override
+  String get carouselTwoTitle => 'Usare 2 schermi nel carosello?';
+
+  @override
+  String get carouselTwoWarning =>
+      'Il carosello aprirà due canali insieme.\n• Se il tuo piano consente solo 1 schermo, alcuni canali resteranno senza immagine.\n• Alcuni server bloccano l\'account per un po\' quando si supera il limite di schermi.\n• Usare più schermi di quelli previsti può violare il contratto con il tuo fornitore.\nPuoi tornare a 1 qui in qualsiasi momento.';
+
+  @override
+  String get carouselTwoConfirm => 'Usa 2 schermi';
+
+  @override
+  String get carouselRefresh => 'Aggiorna tutte le immagini ora';
 }
