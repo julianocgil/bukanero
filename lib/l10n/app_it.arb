@@ -209,5 +209,9 @@
   "errGuideFormat": "formato della guida non riconosciuto",
   "errNoGuideSource": "nessuna fonte di guida disponibile",
   "errServerResponse": "risposta del server non riconosciuta",
-  "errNoMeta": "il server non ha restituito né voti né date"
+  "errNoMeta": "il server non ha restituito né voti né date",
+  "accountScreens": "Schermi: {active} in uso su {max}",
+  "accountExpires": "Valido fino al {date}",
+  "accountChecking": "Verifica del piano sul server...",
+  "accountUnavailable": "Il server non ha fornito i dati del piano."
 }

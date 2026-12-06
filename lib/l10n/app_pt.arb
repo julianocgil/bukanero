@@ -607,5 +607,26 @@
   "errGuideFormat": "formato do guia não reconhecido",
   "errNoGuideSource": "nenhuma fonte de guia disponível",
   "errServerResponse": "resposta do servidor não reconhecida",
-  "errNoMeta": "o servidor não devolveu notas nem datas"
+  "errNoMeta": "o servidor não devolveu notas nem datas",
+  "accountScreens": "Telas: {active} em uso de {max}",
+  "@accountScreens": {
+    "placeholders": {
+      "active": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "accountExpires": "Válido até {date}",
+  "@accountExpires": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "accountChecking": "Consultando o plano no servidor...",
+  "accountUnavailable": "O servidor não informou os dados do plano."
 }

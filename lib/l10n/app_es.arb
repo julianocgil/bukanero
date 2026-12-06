@@ -209,5 +209,9 @@
   "errGuideFormat": "formato de la guía no reconocido",
   "errNoGuideSource": "ninguna fuente de guía disponible",
   "errServerResponse": "respuesta del servidor no reconocida",
-  "errNoMeta": "el servidor no devolvió notas ni fechas"
+  "errNoMeta": "el servidor no devolvió notas ni fechas",
+  "accountScreens": "Pantallas: {active} en uso de {max}",
+  "accountExpires": "Válido hasta {date}",
+  "accountChecking": "Consultando el plan en el servidor...",
+  "accountUnavailable": "El servidor no informó los datos del plan."
 }

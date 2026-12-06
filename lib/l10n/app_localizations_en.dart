@@ -752,4 +752,21 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get errNoMeta => 'the server returned no ratings or dates';
+
+  @override
+  String accountScreens(int active, int max) {
+    return 'Screens: $active in use of $max';
+  }
+
+  @override
+  String accountExpires(String date) {
+    return 'Valid until $date';
+  }
+
+  @override
+  String get accountChecking => 'Checking the plan on the server...';
+
+  @override
+  String get accountUnavailable =>
+      'The server did not report the plan details.';
 }

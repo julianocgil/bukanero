@@ -209,5 +209,9 @@
   "errGuideFormat": "format du guide non reconnu",
   "errNoGuideSource": "aucune source de guide disponible",
   "errServerResponse": "réponse du serveur non reconnue",
-  "errNoMeta": "le serveur n'a renvoyé ni notes ni dates"
+  "errNoMeta": "le serveur n'a renvoyé ni notes ni dates",
+  "accountScreens": "Écrans : {active} utilisés sur {max}",
+  "accountExpires": "Valable jusqu'au {date}",
+  "accountChecking": "Consultation de l'abonnement sur le serveur...",
+  "accountUnavailable": "Le serveur n'a pas indiqué les détails de l'abonnement."
 }

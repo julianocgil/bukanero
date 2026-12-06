@@ -209,5 +209,9 @@
   "errGuideFormat": "Programmformat nicht erkannt",
   "errNoGuideSource": "keine Programmquelle verfügbar",
   "errServerResponse": "Serverantwort nicht erkannt",
-  "errNoMeta": "der Server lieferte weder Bewertungen noch Daten"
+  "errNoMeta": "der Server lieferte weder Bewertungen noch Daten",
+  "accountScreens": "Bildschirme: {active} von {max} in Nutzung",
+  "accountExpires": "Gültig bis {date}",
+  "accountChecking": "Tarif wird beim Server abgefragt...",
+  "accountUnavailable": "Der Server hat keine Tarifdaten geliefert."
 }

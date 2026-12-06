@@ -757,4 +757,20 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get errNoMeta => 'il server non ha restituito né voti né date';
+
+  @override
+  String accountScreens(int active, int max) {
+    return 'Schermi: $active in uso su $max';
+  }
+
+  @override
+  String accountExpires(String date) {
+    return 'Valido fino al $date';
+  }
+
+  @override
+  String get accountChecking => 'Verifica del piano sul server...';
+
+  @override
+  String get accountUnavailable => 'Il server non ha fornito i dati del piano.';
 }

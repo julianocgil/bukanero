@@ -4,6 +4,10 @@ import '../data/app_settings.dart';
 import 'app_theme.dart';
 import '../l10n/tr.dart';
 
+import 'package:intl/intl.dart';
+
+import '../data/account_info.dart';
+
 /// O que a tela de Configurações lê e faz na tela principal.
 class SettingsActions {
   const SettingsActions({
@@ -22,6 +26,7 @@ class SettingsActions {
     required this.onSeparated,
     required this.onResetVersions,
     required this.onEditProfile,
+    required this.accountInfo,
   });
 
   final bool Function() grouping;
@@ -39,6 +44,9 @@ class SettingsActions {
   final VoidCallback onSeparated;
   final VoidCallback onResetVersions;
   final VoidCallback onEditProfile;
+
+  /// Consulta o plano no servidor da lista (null se não der).
+  final Future<AccountInfo?> Function() accountInfo;
 }
 
 Map<int, String> get _refreshOptions => <int, String>{
@@ -51,6 +59,8 @@ Map<int, String> get _refreshOptions => <int, String>{
 };
 
 Future<void> showSettings(BuildContext context, SettingsActions a) {
+  // Uma consulta por abertura da tela (não a cada redesenho).
+  final Future<AccountInfo?> account = a.accountInfo();
   return showDialog<void>(
     context: context,
     builder: (BuildContext ctx) => StatefulBuilder(
@@ -268,6 +278,51 @@ Future<void> showSettings(BuildContext context, SettingsActions a) {
                     },
                   ),
                   section(tr.profileSection),
+                  FutureBuilder<AccountInfo?>(
+                    future: account,
+                    builder:
+                        (BuildContext ctx, AsyncSnapshot<AccountInfo?> snap) {
+                          final AccountInfo? info = snap.data;
+                          final DateTime? exp = info?.expiresAt;
+                          final String text =
+                              snap.connectionState != ConnectionState.done
+                              ? tr.accountChecking
+                              : info == null
+                              ? tr.accountUnavailable
+                              : <String>[
+                                  if (info.maxConnections != null)
+                                    tr.accountScreens(
+                                      info.activeConnections ?? 0,
+                                      info.maxConnections!,
+                                    ),
+                                  if (exp != null)
+                                    tr.accountExpires(
+                                      DateFormat.yMd(
+                                        Localizations.localeOf(ctx).toString(),
+                                      ).format(exp),
+                                    ),
+                                ].join(' · ');
+                          return Padding(
+                            padding: const EdgeInsets.only(bottom: 8),
+                            child: Row(
+                              children: <Widget>[
+                                Icon(
+                                  Icons.connected_tv_outlined,
+                                  size: 18,
+                                  color: t.colorScheme.onSurfaceVariant,
+                                ),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: Text(
+                                    text,
+                                    style: t.textTheme.bodyMedium,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          );
+                        },
+                  ),
                   OutlinedButton.icon(
                     icon: const Icon(Icons.manage_accounts_outlined),
                     label: Text(tr.editCurrentProfile),

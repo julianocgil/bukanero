@@ -754,4 +754,20 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get errNoMeta => 'o servidor não devolveu notas nem datas';
+
+  @override
+  String accountScreens(int active, int max) {
+    return 'Telas: $active em uso de $max';
+  }
+
+  @override
+  String accountExpires(String date) {
+    return 'Válido até $date';
+  }
+
+  @override
+  String get accountChecking => 'Consultando o plano no servidor...';
+
+  @override
+  String get accountUnavailable => 'O servidor não informou os dados do plano.';
 }

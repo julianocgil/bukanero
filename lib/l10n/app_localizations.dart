@@ -1365,6 +1365,30 @@ abstract class AppLocalizations {
   /// In pt, this message translates to:
   /// **'o servidor não devolveu notas nem datas'**
   String get errNoMeta;
+
+  /// No description provided for @accountScreens.
+  ///
+  /// In pt, this message translates to:
+  /// **'Telas: {active} em uso de {max}'**
+  String accountScreens(int active, int max);
+
+  /// No description provided for @accountExpires.
+  ///
+  /// In pt, this message translates to:
+  /// **'Válido até {date}'**
+  String accountExpires(String date);
+
+  /// No description provided for @accountChecking.
+  ///
+  /// In pt, this message translates to:
+  /// **'Consultando o plano no servidor...'**
+  String get accountChecking;
+
+  /// No description provided for @accountUnavailable.
+  ///
+  /// In pt, this message translates to:
+  /// **'O servidor não informou os dados do plano.'**
+  String get accountUnavailable;
 }
 
 class _AppLocalizationsDelegate

@@ -36,6 +36,7 @@ import 'video_health.dart';
 import 'profile_dialog.dart';
 import 'series_dialog.dart';
 import '../l10n/tr.dart';
+import '../data/account_info.dart';
 
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
@@ -359,8 +360,19 @@ class _HomePageState extends State<HomePage> {
         _toast(tr.preferredForgotten);
       },
       onEditProfile: () => unawaited(_editProfile()),
+      accountInfo: _accountInfo,
     ),
   );
+
+  /// Plano no servidor da lista (telas e validade), para as Configurações.
+  Future<AccountInfo?> _accountInfo() async {
+    final Profile? p = _profile;
+    final CatalogDb? db = _db;
+    if (p == null || db == null) return null;
+    final ApiAccess? api = deriveApiAccess(p.url, db.sampleItemUrl());
+    if (api == null) return null;
+    return fetchAccountInfo(api, allowInsecure: p.allowInsecure);
+  }
 
   void _setSort(SortMode m) {
     setState(() => _sorts[_section] = m);

@@ -209,5 +209,9 @@
   "errGuideFormat": "guide format not recognized",
   "errNoGuideSource": "no guide source available",
   "errServerResponse": "unrecognized server response",
-  "errNoMeta": "the server returned no ratings or dates"
+  "errNoMeta": "the server returned no ratings or dates",
+  "accountScreens": "Screens: {active} in use of {max}",
+  "accountExpires": "Valid until {date}",
+  "accountChecking": "Checking the plan on the server...",
+  "accountUnavailable": "The server did not report the plan details."
 }

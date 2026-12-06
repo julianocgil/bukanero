@@ -758,4 +758,20 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get errNoMeta => 'der Server lieferte weder Bewertungen noch Daten';
+
+  @override
+  String accountScreens(int active, int max) {
+    return 'Bildschirme: $active von $max in Nutzung';
+  }
+
+  @override
+  String accountExpires(String date) {
+    return 'Gültig bis $date';
+  }
+
+  @override
+  String get accountChecking => 'Tarif wird beim Server abgefragt...';
+
+  @override
+  String get accountUnavailable => 'Der Server hat keine Tarifdaten geliefert.';
 }

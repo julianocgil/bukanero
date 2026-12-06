@@ -758,4 +758,22 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get errNoMeta => 'le serveur n\'a renvoyé ni notes ni dates';
+
+  @override
+  String accountScreens(int active, int max) {
+    return 'Écrans : $active utilisés sur $max';
+  }
+
+  @override
+  String accountExpires(String date) {
+    return 'Valable jusqu\'au $date';
+  }
+
+  @override
+  String get accountChecking =>
+      'Consultation de l\'abonnement sur le serveur...';
+
+  @override
+  String get accountUnavailable =>
+      'Le serveur n\'a pas indiqué les détails de l\'abonnement.';
 }
