@@ -56,7 +56,9 @@ a pasta antiga `meu_iptv/` é movida para `bukanero/`.
   `flatpak build-bundle --runtime-repo=https://dl.flathub.org/repo/flathub.flatpakrepo repo <arquivo> io.github.julianocgil.Bukanero master`.
   Capturas em `linux/packaging/screenshots/` (lista de demonstração com conteúdo livre, nunca a do usuário).
 - Snap: receita em `snap/snapcraft.yaml` (core24, libmpv2 do Ubuntu, código só do que está commitado).
-  Nova versão: subir `version` no snapcraft.yaml e no pubspec, commitar, `sg lxd -c "snapcraft pack"`,
+  Nova versão: subir `version` no snapcraft.yaml e no pubspec, commitar, `sg lxd -c "snapcraft clean bukanero"` (sem isso o snapcraft reaproveita o build antigo
+  do app: o 0.8.0 da loja saiu sem o carrossel), `sg lxd -c "snapcraft pack"`, conferir na `bin/lib/libapp.so`
+  do snap (unsquashfs) um texto novo,
   testar com `sudo snap install --dangerous` e abrir com `snap run bukanero` (mostra erro de biblioteca
   faltando), e `snapcraft upload --release=stable <arquivo>.snap`
   (publicar só com o ok do usuário).
