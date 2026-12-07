@@ -60,6 +60,16 @@ class _MoviePanelState extends State<MoviePanel> {
         : tr.durationMinutes(min);
   }
 
+  /// Ano: o do detalhe do filme, o da lista, ou o do nome (deste cartão ou
+  /// de uma das versões).
+  static String? _year(Channel m, MovieExtra? x) {
+    final int? fromName = <Channel>[
+      m,
+      for (final ChannelVersion v in m.versions) v.channel,
+    ].map((Channel c) => yearFromName(c.name)).nonNulls.firstOrNull;
+    return x?.year ?? (m.year ?? fromName)?.toString();
+  }
+
   static String _rating(double r) =>
       (r == r.roundToDouble() ? r.toStringAsFixed(0) : r.toStringAsFixed(1))
           .replaceAll('.', ',');
@@ -70,7 +80,7 @@ class _MoviePanelState extends State<MoviePanel> {
     final Channel m = widget.movie;
     final MovieExtra? x = _extra;
     final List<String> facts = <String>[
-      if (x?.year != null) x!.year!,
+      ?_year(m, x),
       if (x?.durationSecs != null) _duration(x!.durationSecs!),
       if (x?.genre != null) x!.genre!,
     ];

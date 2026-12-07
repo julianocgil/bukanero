@@ -210,7 +210,6 @@
   "errNoGuideSource": "keine Programmquelle verfügbar",
   "errServerResponse": "Serverantwort nicht erkannt",
   "errNoMeta": "der Server lieferte weder Bewertungen noch Daten",
-  "accountScreens": "Bildschirme: {active} von {max} in Nutzung",
   "accountExpires": "Gültig bis {date}",
   "accountChecking": "Tarif wird beim Server abgefragt...",
   "accountUnavailable": "Der Server hat keine Tarifdaten geliefert.",
@@ -224,14 +223,10 @@
   "ageMinutes": "vor {n} Min.",
   "ageHours": "vor {n} Std.",
   "ageDays": "vor {n} T.",
-  "carouselScreensTitle": "Karussell: Sender gleichzeitig",
-  "carouselScreensHint": "Mit 2 kommen die Bilder fast doppelt so schnell, belegen aber 2 Bildschirme deines Tarifs.",
-  "carouselOne": "1",
-  "carouselTwo": "2",
-  "carouselTwoTitle": "2 Bildschirme im Karussell nutzen?",
-  "carouselTwoWarning": "Das Karussell öffnet zwei Sender gleichzeitig.\n• Erlaubt dein Tarif nur 1 Bildschirm, bleiben manche Sender ohne Bild.\n• Manche Server sperren das Konto eine Weile, wenn das Bildschirmlimit überschritten wird.\n• Mehr Bildschirme als gebucht zu nutzen, kann gegen den Vertrag mit deinem Anbieter verstoßen.\nDu kannst hier jederzeit zurück auf 1 stellen.",
-  "carouselTwoConfirm": "2 Bildschirme nutzen",
   "carouselRefresh": "Alle Bilder jetzt aktualisieren",
-  "carouselBackground": "Im Hintergrund aktualisieren",
-  "carouselBackgroundHint": "Solange die App offen ist, werden die Bilder dieser Liste alle 30 Minuten über den zweiten Bildschirm des Tarifs neu aufgenommen"
+  "carouselLoads": "Gleichzeitige Ladevorgänge",
+  "carouselLoadsHint": "Wie viele Sender das Karussell gleichzeitig öffnet. Jeder belegt einen Bildschirm des Tarifs: über das Erlaubte hinaus bleiben manche Sender ohne Bild, und manche Server sperren das Konto für eine Weile.",
+  "carouselExpire": "Karussellbilder verschwinden nach",
+  "carouselExpireMinutes": "{n} Min.",
+  "carouselClear": "Alle Bilder löschen"
 }

@@ -8,6 +8,7 @@ class Channel {
     this.tvgId,
     this.tvgName,
     this.rating,
+    this.year,
     this.itemId,
     this.versions = const <ChannelVersion>[],
     this.groupKey,
@@ -22,6 +23,9 @@ class Channel {
 
   /// Nota vinda do servidor da lista (quando há), na escala dele.
   final double? rating;
+
+  /// Ano de lançamento vindo do servidor da lista (filmes, quando há).
+  final int? year;
 
   /// Id do item no catálogo (para achar o grupo dele).
   final int? itemId;
@@ -49,4 +53,13 @@ class ChannelVersion {
 
   /// A marca sem o número da família ("FHD" em "2 FHD").
   final String mark;
+}
+
+final RegExp _yearInName = RegExp(r'[(\[]((?:19|20)\d{2})[)\]]');
+
+/// Ano entre parênteses ou colchetes no nome ("Filme (2021) 4K"). Sem eles
+/// não conta: "Blade Runner 2049" não é ano.
+int? yearFromName(String name) {
+  final RegExpMatch? m = _yearInName.firstMatch(name);
+  return m == null ? null : int.parse(m.group(1)!);
 }

@@ -210,7 +210,6 @@
   "errNoGuideSource": "ninguna fuente de guía disponible",
   "errServerResponse": "respuesta del servidor no reconocida",
   "errNoMeta": "el servidor no devolvió notas ni fechas",
-  "accountScreens": "Pantallas: {active} en uso de {max}",
   "accountExpires": "Válido hasta {date}",
   "accountChecking": "Consultando el plan en el servidor...",
   "accountUnavailable": "El servidor no informó los datos del plan.",
@@ -224,14 +223,10 @@
   "ageMinutes": "hace {n} min",
   "ageHours": "hace {n} h",
   "ageDays": "hace {n} d",
-  "carouselScreensTitle": "Carrusel: canales a la vez",
-  "carouselScreensHint": "Con 2, las imágenes salen casi el doble de rápido, pero usan 2 pantallas del plan.",
-  "carouselOne": "1",
-  "carouselTwo": "2",
-  "carouselTwoTitle": "¿Usar 2 pantallas en el carrusel?",
-  "carouselTwoWarning": "El carrusel abrirá dos canales a la vez.\n• Si tu plan solo permite 1 pantalla, algunos canales quedarán sin imagen.\n• Algunos servidores bloquean la cuenta por un tiempo cuando se supera el límite de pantallas.\n• Usar más pantallas de las contratadas puede ir en contra del contrato con tu proveedor.\nPuedes volver a 1 aquí en cualquier momento.",
-  "carouselTwoConfirm": "Usar 2 pantallas",
   "carouselRefresh": "Actualizar todas las imágenes ahora",
-  "carouselBackground": "Actualizar en segundo plano",
-  "carouselBackgroundHint": "Con la app abierta, vuelve a tomar las fotos de esta lista cada 30 minutos usando la segunda pantalla del plan"
+  "carouselLoads": "Cargas a la vez",
+  "carouselLoadsHint": "Cuántos canales abre el carrusel a la vez. Cada uno usa una pantalla del plan: por encima de lo que permite el plan, algunos canales pueden quedar sin imagen, y algunos servidores bloquean la cuenta por un tiempo.",
+  "carouselExpire": "Las fotos del carrusel desaparecen tras",
+  "carouselExpireMinutes": "{n} min",
+  "carouselClear": "Borrar todas las imágenes"
 }

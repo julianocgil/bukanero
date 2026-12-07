@@ -1366,12 +1366,6 @@ abstract class AppLocalizations {
   /// **'o servidor não devolveu notas nem datas'**
   String get errNoMeta;
 
-  /// No description provided for @accountScreens.
-  ///
-  /// In pt, this message translates to:
-  /// **'Telas: {active} em uso de {max}'**
-  String accountScreens(int active, int max);
-
   /// No description provided for @accountExpires.
   ///
   /// In pt, this message translates to:
@@ -1450,65 +1444,41 @@ abstract class AppLocalizations {
   /// **'há {n} d'**
   String ageDays(int n);
 
-  /// No description provided for @carouselScreensTitle.
-  ///
-  /// In pt, this message translates to:
-  /// **'Carrossel: canais ao mesmo tempo'**
-  String get carouselScreensTitle;
-
-  /// No description provided for @carouselScreensHint.
-  ///
-  /// In pt, this message translates to:
-  /// **'Com 2, as fotos saem quase no dobro da velocidade, mas usam 2 telas do plano.'**
-  String get carouselScreensHint;
-
-  /// No description provided for @carouselOne.
-  ///
-  /// In pt, this message translates to:
-  /// **'1'**
-  String get carouselOne;
-
-  /// No description provided for @carouselTwo.
-  ///
-  /// In pt, this message translates to:
-  /// **'2'**
-  String get carouselTwo;
-
-  /// No description provided for @carouselTwoTitle.
-  ///
-  /// In pt, this message translates to:
-  /// **'Usar 2 telas no carrossel?'**
-  String get carouselTwoTitle;
-
-  /// No description provided for @carouselTwoWarning.
-  ///
-  /// In pt, this message translates to:
-  /// **'O carrossel vai abrir dois canais ao mesmo tempo.\n• Se o seu plano só permite 1 tela, alguns canais vão ficar sem imagem.\n• Alguns servidores bloqueiam a conta por um tempo quando passam do limite de telas.\n• Usar mais telas do que o plano contratado pode ir contra o contrato com o seu provedor.\nDá para voltar para 1 aqui a qualquer momento.'**
-  String get carouselTwoWarning;
-
-  /// No description provided for @carouselTwoConfirm.
-  ///
-  /// In pt, this message translates to:
-  /// **'Usar 2 telas'**
-  String get carouselTwoConfirm;
-
   /// No description provided for @carouselRefresh.
   ///
   /// In pt, this message translates to:
   /// **'Atualizar todas as imagens agora'**
   String get carouselRefresh;
 
-  /// No description provided for @carouselBackground.
+  /// No description provided for @carouselLoads.
   ///
   /// In pt, this message translates to:
-  /// **'Atualizar em segundo plano'**
-  String get carouselBackground;
+  /// **'Cargas ao mesmo tempo'**
+  String get carouselLoads;
 
-  /// No description provided for @carouselBackgroundHint.
+  /// No description provided for @carouselLoadsHint.
   ///
   /// In pt, this message translates to:
-  /// **'Com o app aberto, refaz as fotos desta lista a cada 30 minutos usando a segunda tela do plano'**
-  String get carouselBackgroundHint;
+  /// **'Quantos canais o carrossel abre de uma vez. Cada um usa uma tela do plano: acima do que o plano permite, alguns canais podem ficar sem imagem, e alguns servidores bloqueiam a conta por um tempo.'**
+  String get carouselLoadsHint;
+
+  /// No description provided for @carouselExpire.
+  ///
+  /// In pt, this message translates to:
+  /// **'Fotos do carrossel somem depois de'**
+  String get carouselExpire;
+
+  /// No description provided for @carouselExpireMinutes.
+  ///
+  /// In pt, this message translates to:
+  /// **'{n} min'**
+  String carouselExpireMinutes(int n);
+
+  /// No description provided for @carouselClear.
+  ///
+  /// In pt, this message translates to:
+  /// **'Apagar todas as imagens'**
+  String get carouselClear;
 }
 
 class _AppLocalizationsDelegate

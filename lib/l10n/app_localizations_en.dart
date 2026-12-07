@@ -754,11 +754,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get errNoMeta => 'the server returned no ratings or dates';
 
   @override
-  String accountScreens(int active, int max) {
-    return 'Screens: $active in use of $max';
-  }
-
-  @override
   String accountExpires(String date) {
     return 'Valid until $date';
   }
@@ -811,35 +806,23 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get carouselScreensTitle => 'Carousel: channels at once';
-
-  @override
-  String get carouselScreensHint =>
-      'With 2, pictures come almost twice as fast, but use 2 screens of your plan.';
-
-  @override
-  String get carouselOne => '1';
-
-  @override
-  String get carouselTwo => '2';
-
-  @override
-  String get carouselTwoTitle => 'Use 2 screens in the carousel?';
-
-  @override
-  String get carouselTwoWarning =>
-      'The carousel will open two channels at the same time.\n• If your plan only allows 1 screen, some channels will have no picture.\n• Some servers block the account for a while when the screen limit is exceeded.\n• Using more screens than your plan allows may break your agreement with your provider.\nYou can switch back to 1 here at any time.';
-
-  @override
-  String get carouselTwoConfirm => 'Use 2 screens';
-
-  @override
   String get carouselRefresh => 'Refresh all pictures now';
 
   @override
-  String get carouselBackground => 'Refresh in background';
+  String get carouselLoads => 'Loads at once';
 
   @override
-  String get carouselBackgroundHint =>
-      'While the app is open, retakes the pictures of this list every 30 minutes using the plan\'s second screen';
+  String get carouselLoadsHint =>
+      'How many channels the carousel opens at once. Each one uses a screen of your plan: above what the plan allows, some channels may get no picture, and some servers block the account for a while.';
+
+  @override
+  String get carouselExpire => 'Carousel pictures disappear after';
+
+  @override
+  String carouselExpireMinutes(int n) {
+    return '$n min';
+  }
+
+  @override
+  String get carouselClear => 'Delete all pictures';
 }

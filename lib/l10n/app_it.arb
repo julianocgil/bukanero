@@ -210,7 +210,6 @@
   "errNoGuideSource": "nessuna fonte di guida disponibile",
   "errServerResponse": "risposta del server non riconosciuta",
   "errNoMeta": "il server non ha restituito né voti né date",
-  "accountScreens": "Schermi: {active} in uso su {max}",
   "accountExpires": "Valido fino al {date}",
   "accountChecking": "Verifica del piano sul server...",
   "accountUnavailable": "Il server non ha fornito i dati del piano.",
@@ -224,14 +223,10 @@
   "ageMinutes": "{n} min fa",
   "ageHours": "{n} h fa",
   "ageDays": "{n} g fa",
-  "carouselScreensTitle": "Carosello: canali insieme",
-  "carouselScreensHint": "Con 2 le immagini arrivano quasi al doppio della velocità, ma usano 2 schermi del piano.",
-  "carouselOne": "1",
-  "carouselTwo": "2",
-  "carouselTwoTitle": "Usare 2 schermi nel carosello?",
-  "carouselTwoWarning": "Il carosello aprirà due canali insieme.\n• Se il tuo piano consente solo 1 schermo, alcuni canali resteranno senza immagine.\n• Alcuni server bloccano l'account per un po' quando si supera il limite di schermi.\n• Usare più schermi di quelli previsti può violare il contratto con il tuo fornitore.\nPuoi tornare a 1 qui in qualsiasi momento.",
-  "carouselTwoConfirm": "Usa 2 schermi",
   "carouselRefresh": "Aggiorna tutte le immagini ora",
-  "carouselBackground": "Aggiorna in background",
-  "carouselBackgroundHint": "Con l'app aperta, rifà le foto di questa lista ogni 30 minuti usando il secondo schermo del piano"
+  "carouselLoads": "Caricamenti insieme",
+  "carouselLoadsHint": "Quanti canali il carosello apre alla volta. Ognuno usa uno schermo del piano: oltre quanto consentito dal piano, alcuni canali possono restare senza immagine e alcuni server bloccano l'account per un po'.",
+  "carouselExpire": "Le foto del carosello spariscono dopo",
+  "carouselExpireMinutes": "{n} min",
+  "carouselClear": "Elimina tutte le immagini"
 }

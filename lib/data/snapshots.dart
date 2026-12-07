@@ -78,6 +78,15 @@ class SnapshotStore {
     f.setLastModifiedSync(at);
   }
 
+  /// Apaga todas as fotos (botão do carrossel).
+  void clear() {
+    for (final FileSystemEntity e in dir.listSync()) {
+      if (e is File) e.deleteSync();
+    }
+    _taken.clear();
+    _second.clear();
+  }
+
   /// Apaga fotos mais velhas que [maxAge] (canais que saíram da lista).
   void prune({Duration maxAge = const Duration(days: 7), DateTime? now}) {
     final DateTime limit = (now ?? DateTime.now()).subtract(maxAge);
@@ -123,9 +132,3 @@ Channel? nextSnapshot({
 
   return best(true) ?? best(false);
 }
-
-/// Prazo de [nextSnapshot] numa volta do segundo plano começada em [start]:
-/// entram as fotos tiradas até 5 min antes da volta (as mais novas vieram
-/// agora do carrossel ou do player), e nada se repete na mesma volta.
-Duration lapRefresh(DateTime start, DateTime now) =>
-    now.difference(start) + const Duration(minutes: 5);

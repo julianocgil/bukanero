@@ -89,6 +89,18 @@
   </supports>
 
   <releases>
+    <release version="0.9.0" date="2026-12-07">
+      <description>
+        <ul>
+          <li>Carousel: choose how many channels load at once (1 to 5), right on the carousel screen</li>
+          <li>Carousel pictures disappear after a time you choose (5 to 30 minutes), and a button deletes them all</li>
+          <li>The channel you are watching updates its own carousel picture</li>
+          <li>Carousel categories flow one after another, without empty gaps</li>
+          <li>The movie and series grids, and the carousel, keep their scroll position when you come back</li>
+          <li>Movie details show the release year from the list when the server has no date</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.8.0" date="2026-12-06">
       <description>
         <ul>

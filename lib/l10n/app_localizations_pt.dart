@@ -756,11 +756,6 @@ class AppLocalizationsPt extends AppLocalizations {
   String get errNoMeta => 'o servidor não devolveu notas nem datas';
 
   @override
-  String accountScreens(int active, int max) {
-    return 'Telas: $active em uso de $max';
-  }
-
-  @override
   String accountExpires(String date) {
     return 'Válido até $date';
   }
@@ -812,35 +807,23 @@ class AppLocalizationsPt extends AppLocalizations {
   }
 
   @override
-  String get carouselScreensTitle => 'Carrossel: canais ao mesmo tempo';
-
-  @override
-  String get carouselScreensHint =>
-      'Com 2, as fotos saem quase no dobro da velocidade, mas usam 2 telas do plano.';
-
-  @override
-  String get carouselOne => '1';
-
-  @override
-  String get carouselTwo => '2';
-
-  @override
-  String get carouselTwoTitle => 'Usar 2 telas no carrossel?';
-
-  @override
-  String get carouselTwoWarning =>
-      'O carrossel vai abrir dois canais ao mesmo tempo.\n• Se o seu plano só permite 1 tela, alguns canais vão ficar sem imagem.\n• Alguns servidores bloqueiam a conta por um tempo quando passam do limite de telas.\n• Usar mais telas do que o plano contratado pode ir contra o contrato com o seu provedor.\nDá para voltar para 1 aqui a qualquer momento.';
-
-  @override
-  String get carouselTwoConfirm => 'Usar 2 telas';
-
-  @override
   String get carouselRefresh => 'Atualizar todas as imagens agora';
 
   @override
-  String get carouselBackground => 'Atualizar em segundo plano';
+  String get carouselLoads => 'Cargas ao mesmo tempo';
 
   @override
-  String get carouselBackgroundHint =>
-      'Com o app aberto, refaz as fotos desta lista a cada 30 minutos usando a segunda tela do plano';
+  String get carouselLoadsHint =>
+      'Quantos canais o carrossel abre de uma vez. Cada um usa uma tela do plano: acima do que o plano permite, alguns canais podem ficar sem imagem, e alguns servidores bloqueiam a conta por um tempo.';
+
+  @override
+  String get carouselExpire => 'Fotos do carrossel somem depois de';
+
+  @override
+  String carouselExpireMinutes(int n) {
+    return '$n min';
+  }
+
+  @override
+  String get carouselClear => 'Apagar todas as imagens';
 }

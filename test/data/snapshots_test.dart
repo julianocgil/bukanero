@@ -81,31 +81,6 @@ void main() {
     });
   });
 
-  test('volta do segundo plano: pula as recentes e não repete', () {
-    final List<Channel> cards = <Channel>[_ch('A'), _ch('B'), _ch('C')];
-    final DateTime start = now;
-    final Map<String, DateTime> taken = <String, DateTime>{
-      snapshotKey(_ch('A')): start.subtract(const Duration(minutes: 2)),
-      snapshotKey(_ch('B')): start.subtract(const Duration(minutes: 40)),
-      snapshotKey(_ch('C')): start.subtract(const Duration(minutes: 30)),
-    };
-    Channel? next(DateTime at) => nextSnapshot(
-      cards: cards,
-      visible: const <String>{},
-      takenAt: (String key) => taken[key],
-      failedUntil: <String, DateTime>{},
-      now: at,
-      refresh: lapRefresh(start, at),
-    );
-    expect(next(start)?.name, 'B');
-    taken[snapshotKey(_ch('B'))] = start.add(const Duration(seconds: 10));
-    final DateTime later = start.add(const Duration(minutes: 20));
-    expect(next(later)?.name, 'C');
-    taken[snapshotKey(_ch('C'))] = later;
-    // A, de 2 min antes da volta, fica para a próxima.
-    expect(next(later.add(const Duration(seconds: 10))), isNull);
-  });
-
   test('guarda, lê a hora e apaga as velhas', () {
     final Directory dir = Directory.systemTemp.createTempSync('snap_test');
     addTearDown(() => dir.deleteSync(recursive: true));
@@ -124,6 +99,9 @@ void main() {
     expect(s.fileFor(a).existsSync(), isTrue);
     expect(s.fileFor(b).existsSync(), isFalse);
     expect(s.takenAt(b), isNull);
+    s.clear();
+    expect(s.fileFor(a).existsSync(), isFalse);
+    expect(s.takenAt(a), isNull);
   });
 
   test('segunda foto: guarda junto e some quando não vem', () {

@@ -27,8 +27,8 @@ class SettingsActions {
     required this.onResetVersions,
     required this.onEditProfile,
     required this.accountInfo,
-    required this.carouselScreens,
-    required this.onCarouselScreens,
+    required this.carouselExpire,
+    required this.onCarouselExpire,
   });
 
   final bool Function() grouping;
@@ -50,10 +50,12 @@ class SettingsActions {
   /// Consulta o plano no servidor da lista (null se não der).
   final Future<AccountInfo?> Function() accountInfo;
 
-  /// Canais que o carrossel abre ao mesmo tempo (1 ou 2).
-  final int Function() carouselScreens;
-  final ValueChanged<int> onCarouselScreens;
+  /// Minutos sem atualizar até a foto sumir do carrossel.
+  final int Function() carouselExpire;
+  final ValueChanged<int> onCarouselExpire;
 }
+
+const List<int> _expireOptions = <int>[5, 10, 15, 20, 30];
 
 Map<int, String> get _refreshOptions => <int, String>{
   6: tr.refresh6h,
@@ -293,21 +295,13 @@ Future<void> showSettings(BuildContext context, SettingsActions a) {
                           final String text =
                               snap.connectionState != ConnectionState.done
                               ? tr.accountChecking
-                              : info == null
+                              : exp == null
                               ? tr.accountUnavailable
-                              : <String>[
-                                  if (info.maxConnections != null)
-                                    tr.accountScreens(
-                                      info.activeConnections ?? 0,
-                                      info.maxConnections!,
-                                    ),
-                                  if (exp != null)
-                                    tr.accountExpires(
-                                      DateFormat.yMd(
-                                        Localizations.localeOf(ctx).toString(),
-                                      ).format(exp),
-                                    ),
-                                ].join(' · ');
+                              : tr.accountExpires(
+                                  DateFormat.yMd(
+                                    Localizations.localeOf(ctx).toString(),
+                                  ).format(exp),
+                                );
                           return Padding(
                             padding: const EdgeInsets.only(bottom: 8),
                             child: Row(
@@ -329,53 +323,23 @@ Future<void> showSettings(BuildContext context, SettingsActions a) {
                           );
                         },
                   ),
-                  ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    title: Text(tr.carouselScreensTitle),
-                    subtitle: Text(tr.carouselScreensHint),
-                    trailing: SegmentedButton<int>(
-                      showSelectedIcon: false,
-                      segments: <ButtonSegment<int>>[
-                        ButtonSegment<int>(
-                          value: 1,
-                          label: Text(tr.carouselOne),
+                  DropdownButtonFormField<int>(
+                    initialValue: _expireOptions.contains(a.carouselExpire())
+                        ? a.carouselExpire()
+                        : 30,
+                    decoration: InputDecoration(labelText: tr.carouselExpire),
+                    items: <DropdownMenuItem<int>>[
+                      for (final int m in _expireOptions)
+                        DropdownMenuItem<int>(
+                          value: m,
+                          child: Text(tr.carouselExpireMinutes(m)),
                         ),
-                        ButtonSegment<int>(
-                          value: 2,
-                          label: Text(tr.carouselTwo),
-                        ),
-                      ],
-                      selected: <int>{a.carouselScreens()},
-                      onSelectionChanged: (Set<int> v) async {
-                        final int n = v.first;
-                        if (n > 1) {
-                          final bool? ok = await showDialog<bool>(
-                            context: ctx,
-                            builder: (BuildContext c2) => AlertDialog(
-                              title: Text(tr.carouselTwoTitle),
-                              content: SizedBox(
-                                width: 480,
-                                child: Text(tr.carouselTwoWarning),
-                              ),
-                              actions: <Widget>[
-                                TextButton(
-                                  onPressed: () => Navigator.pop(c2),
-                                  child: Text(tr.cancel),
-                                ),
-                                FilledButton(
-                                  onPressed: () => Navigator.pop(c2, true),
-                                  child: Text(tr.carouselTwoConfirm),
-                                ),
-                              ],
-                            ),
-                          );
-                          if (ok != true) return;
-                        }
-                        a.onCarouselScreens(n);
-                        refresh(() {});
-                      },
-                    ),
+                    ],
+                    onChanged: (int? v) {
+                      if (v != null) a.onCarouselExpire(v);
+                    },
                   ),
+                  const SizedBox(height: 12),
                   OutlinedButton.icon(
                     icon: const Icon(Icons.manage_accounts_outlined),
                     label: Text(tr.editCurrentProfile),

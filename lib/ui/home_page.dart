@@ -40,7 +40,6 @@ import '../l10n/tr.dart';
 import '../data/account_info.dart';
 import '../data/snapshots.dart';
 import 'carousel_page.dart';
-import 'snapshot_background.dart';
 import 'snapshot_player.dart';
 
 class HomePage extends StatefulWidget {
@@ -130,12 +129,9 @@ class _HomePageState extends State<HomePage> {
   // player principal e o segundo plano (que leem a hora das fotos dela).
   SnapshotStore? _snapStore;
   bool _snapping = false;
-  // Última lista aberta no carrossel e onde ela estava rolada.
-  List<Channel>? _carouselCards;
+  // Onde o carrossel estava rolado, e em qual lista (categoria e busca).
   String? _carouselListKey;
   double _carouselOffset = 0;
-  bool _carouselOpen = false;
-  SnapshotBackground? _background;
   // Episódio de série tocando: permite anterior/próximo e o "próximo
   // episódio em 15 s" no fim.
   ({Channel series, List<Episode> eps, int i})? _episode;
@@ -376,13 +372,14 @@ class _HomePageState extends State<HomePage> {
       },
       onEditProfile: () => unawaited(_editProfile()),
       accountInfo: _accountInfo,
-      carouselScreens: _carouselScreens,
-      onCarouselScreens: (int n) {
-        _user?.setPref('carousel.screens', '$n');
-        _syncBackground();
-      },
+      carouselExpire: _carouselExpire,
+      onCarouselExpire: (int m) => _user?.setPref('carousel.expire', '$m'),
     ),
   );
+
+  /// Minutos sem atualizar até a foto sumir do carrossel (padrão 30).
+  int _carouselExpire() =>
+      int.tryParse(_user?.pref('carousel.expire') ?? '') ?? 30;
 
   SnapshotStore? _snaps() {
     final Profile? p = _profile;
@@ -390,43 +387,12 @@ class _HomePageState extends State<HomePage> {
     return _snapStore ??= SnapshotStore.forProfile(p)..prune();
   }
 
-  /// Troca ou apagamento de perfil: as fotos e a lista do carrossel eram do
-  /// anterior.
+  /// Troca ou apagamento de perfil: as fotos e a rolagem do carrossel eram
+  /// do anterior.
   void _forgetSnapshots() {
-    _background?.stop();
-    _background = null;
     _snapStore = null;
-    _carouselCards = null;
     _carouselListKey = null;
     _carouselOffset = 0;
-  }
-
-  bool get _backgroundOn => _user?.pref('carousel.background') == 'on';
-
-  /// Liga ou desliga o segundo plano: só com 2 telas, a opção marcada, uma
-  /// lista já aberta no carrossel e o carrossel fechado (ele tira as dele).
-  void _syncBackground() {
-    final SnapshotStore? store = _snaps();
-    final List<Channel>? cards = _carouselCards;
-    final bool want =
-        store != null &&
-        cards != null &&
-        !_carouselOpen &&
-        _backgroundOn &&
-        _carouselScreens() >= 2;
-    if (!want) {
-      _background?.stop();
-      _background = null;
-      return;
-    }
-    if (_background != null) return;
-    final SnapshotBackground bg = _background = SnapshotBackground(
-      cards: cards,
-      store: store,
-      versionsOf: _snapVersions,
-      busy: () => _live == null ? null : snapshotKey(_live!.card),
-    );
-    unawaited(bg.run());
   }
 
   /// Versões na ordem do player: a foto é da que você costuma ver.
@@ -472,7 +438,7 @@ class _HomePageState extends State<HomePage> {
     }
   }
 
-  /// Canais abertos ao mesmo tempo pelo carrossel (padrão 1).
+  /// Canais que o carrossel abre ao mesmo tempo (1 a 5, padrão 1).
   int _carouselScreens() =>
       int.tryParse(_user?.pref('carousel.screens') ?? '') ?? 1;
 
@@ -543,7 +509,6 @@ class _HomePageState extends State<HomePage> {
     _autoFsTimer?.cancel();
     _stallTimer?.cancel();
     _nextTimer?.cancel();
-    _background?.stop();
     _health.dispose();
     _searchCtl.dispose();
     _closeData();
@@ -1165,9 +1130,6 @@ class _HomePageState extends State<HomePage> {
     final String listKey = '$_group\u0000$_query';
     if (listKey != _carouselListKey) _carouselOffset = 0;
     _carouselListKey = listKey;
-    _carouselCards = List<Channel>.of(list);
-    _carouselOpen = true;
-    _syncBackground();
     final ({
       Channel card,
       String url,
@@ -1190,20 +1152,17 @@ class _HomePageState extends State<HomePage> {
     final int screens = _carouselScreens();
     final Channel? c = await showCarousel(
       context,
-      channels: _carouselCards!,
+      channels: List<Channel>.of(list),
       store: store,
       versionsOf: _snapVersions,
       nowOn: (Channel card) => _nowOn(card, now),
       screens: screens,
       offset: _carouselOffset,
       onOffset: (double o) => _carouselOffset = o,
-      background: screens >= 2 ? _backgroundOn : null,
-      onBackground: (bool on) =>
-          _user?.setPref('carousel.background', on ? 'on' : 'off'),
+      expire: Duration(minutes: _carouselExpire()),
+      onScreens: (int n) => _user?.setPref('carousel.screens', '$n'),
     );
-    _carouselOpen = false;
     if (!mounted) return;
-    _syncBackground();
     if (c != null) {
       _play(c);
     } else if (live != null) {

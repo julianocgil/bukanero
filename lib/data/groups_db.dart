@@ -353,8 +353,10 @@ class GroupIndex {
     }
 
     double? rating;
+    int? year;
     for (final (GroupRef, Channel) m in ms) {
       rating ??= m.$2.rating;
+      year ??= m.$2.year;
     }
     return Channel(
       name: names[card] ?? best.name,
@@ -363,6 +365,7 @@ class GroupIndex {
       logo: firstOf((Channel c) => c.logo),
       tvgId: firstOf((Channel c) => c.tvgId),
       rating: rating,
+      year: year,
       itemId: best.itemId,
       versions: <ChannelVersion>[
         for (final (GroupRef, Channel) m in ms)

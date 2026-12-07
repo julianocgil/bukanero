@@ -756,11 +756,6 @@ class AppLocalizationsEs extends AppLocalizations {
   String get errNoMeta => 'el servidor no devolvió notas ni fechas';
 
   @override
-  String accountScreens(int active, int max) {
-    return 'Pantallas: $active en uso de $max';
-  }
-
-  @override
   String accountExpires(String date) {
     return 'Válido hasta $date';
   }
@@ -812,35 +807,23 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
-  String get carouselScreensTitle => 'Carrusel: canales a la vez';
-
-  @override
-  String get carouselScreensHint =>
-      'Con 2, las imágenes salen casi el doble de rápido, pero usan 2 pantallas del plan.';
-
-  @override
-  String get carouselOne => '1';
-
-  @override
-  String get carouselTwo => '2';
-
-  @override
-  String get carouselTwoTitle => '¿Usar 2 pantallas en el carrusel?';
-
-  @override
-  String get carouselTwoWarning =>
-      'El carrusel abrirá dos canales a la vez.\n• Si tu plan solo permite 1 pantalla, algunos canales quedarán sin imagen.\n• Algunos servidores bloquean la cuenta por un tiempo cuando se supera el límite de pantallas.\n• Usar más pantallas de las contratadas puede ir en contra del contrato con tu proveedor.\nPuedes volver a 1 aquí en cualquier momento.';
-
-  @override
-  String get carouselTwoConfirm => 'Usar 2 pantallas';
-
-  @override
   String get carouselRefresh => 'Actualizar todas las imágenes ahora';
 
   @override
-  String get carouselBackground => 'Actualizar en segundo plano';
+  String get carouselLoads => 'Cargas a la vez';
 
   @override
-  String get carouselBackgroundHint =>
-      'Con la app abierta, vuelve a tomar las fotos de esta lista cada 30 minutos usando la segunda pantalla del plan';
+  String get carouselLoadsHint =>
+      'Cuántos canales abre el carrusel a la vez. Cada uno usa una pantalla del plan: por encima de lo que permite el plan, algunos canales pueden quedar sin imagen, y algunos servidores bloquean la cuenta por un tiempo.';
+
+  @override
+  String get carouselExpire => 'Las fotos del carrusel desaparecen tras';
+
+  @override
+  String carouselExpireMinutes(int n) {
+    return '$n min';
+  }
+
+  @override
+  String get carouselClear => 'Borrar todas las imágenes';
 }

@@ -186,6 +186,10 @@ class CatalogDb {
       ? 'CASE WHEN i.section = ${Section.movies.index} THEN m.rating END'
       : 'NULL';
 
+  String get _year => _metaOn
+      ? 'CASE WHEN i.section = ${Section.movies.index} THEN m.year END'
+      : 'NULL';
+
   /// (filmes no total, filmes com nota), para conferir se a ligação funcionou.
   (int, int) metaCoverage() {
     if (!_metaOn) return (0, 0);
@@ -226,7 +230,7 @@ class CatalogDb {
   }) {
     final ResultSet rs = _db.select(
       'SELECT i.id AS id, i.name AS name, i.url AS url, i.logo AS logo, '
-      'i.tvg_id AS tvg_id, $_rating AS rating FROM items i $_join '
+      'i.tvg_id AS tvg_id, $_rating AS rating, $_year AS year FROM items i $_join '
       'WHERE i.section = ? AND i.grp = ? AND i.name LIKE ? ESCAPE ? '
       'ORDER BY ${_orderBy(_eff)} LIMIT ?',
       <Object?>[
@@ -249,6 +253,7 @@ class CatalogDb {
           logo: r['logo'] as String?,
           tvgId: r['tvg_id'] as String?,
           rating: (r['rating'] as num?)?.toDouble(),
+          year: r['year'] as int?,
           itemId: r['id'] as int,
         ),
       );
@@ -274,7 +279,7 @@ class CatalogDb {
     while (limit == null || out.length < limit) {
       final ResultSet rs = _db.select(
         'SELECT i.id AS id, i.grp AS grp, i.name AS name, i.url AS url, '
-        'i.logo AS logo, i.tvg_id AS tvg_id, $_rating AS rating '
+        'i.logo AS logo, i.tvg_id AS tvg_id, $_rating AS rating, $_year AS year '
         'FROM items i $_join '
         'WHERE i.section = ? AND i.name LIKE ? ESCAPE ? '
         'ORDER BY ${_orderBy(_eff)} LIMIT ? OFFSET ?',
@@ -292,6 +297,7 @@ class CatalogDb {
             logo: r['logo'] as String?,
             tvgId: r['tvg_id'] as String?,
             rating: (r['rating'] as num?)?.toDouble(),
+            year: r['year'] as int?,
             itemId: r['id'] as int,
           ),
         );
@@ -312,7 +318,7 @@ class CatalogDb {
       final List<int> part = all.sublist(i, (i + 500).clamp(0, all.length));
       final ResultSet rs = _db.select(
         'SELECT i.id AS id, i.grp AS grp, i.name AS name, i.url AS url, '
-        'i.logo AS logo, i.tvg_id AS tvg_id, $_rating AS rating '
+        'i.logo AS logo, i.tvg_id AS tvg_id, $_rating AS rating, $_year AS year '
         'FROM items i $_join WHERE i.id IN (${List<String>.filled(part.length, '?').join(',')})',
         part,
       );
@@ -325,6 +331,7 @@ class CatalogDb {
           logo: r['logo'] as String?,
           tvgId: r['tvg_id'] as String?,
           rating: (r['rating'] as num?)?.toDouble(),
+          year: r['year'] as int?,
           itemId: id,
         );
       }
@@ -342,7 +349,7 @@ class CatalogDb {
       );
       final ResultSet rs = _db.select(
         'SELECT i.id AS id, i.grp AS grp, i.name AS name, i.url AS url, '
-        'i.logo AS logo, i.tvg_id AS tvg_id, $_rating AS rating '
+        'i.logo AS logo, i.tvg_id AS tvg_id, $_rating AS rating, $_year AS year '
         'FROM items i $_join WHERE i.section = ? AND i.url IN '
         '(${List<String>.filled(part.length, '?').join(',')})',
         <Object?>[s.index, ...part],
@@ -355,6 +362,7 @@ class CatalogDb {
           logo: r['logo'] as String?,
           tvgId: r['tvg_id'] as String?,
           rating: (r['rating'] as num?)?.toDouble(),
+          year: r['year'] as int?,
           itemId: r['id'] as int,
         );
       }

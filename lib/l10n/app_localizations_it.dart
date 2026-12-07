@@ -759,11 +759,6 @@ class AppLocalizationsIt extends AppLocalizations {
   String get errNoMeta => 'il server non ha restituito né voti né date';
 
   @override
-  String accountScreens(int active, int max) {
-    return 'Schermi: $active in uso su $max';
-  }
-
-  @override
   String accountExpires(String date) {
     return 'Valido fino al $date';
   }
@@ -815,35 +810,23 @@ class AppLocalizationsIt extends AppLocalizations {
   }
 
   @override
-  String get carouselScreensTitle => 'Carosello: canali insieme';
-
-  @override
-  String get carouselScreensHint =>
-      'Con 2 le immagini arrivano quasi al doppio della velocità, ma usano 2 schermi del piano.';
-
-  @override
-  String get carouselOne => '1';
-
-  @override
-  String get carouselTwo => '2';
-
-  @override
-  String get carouselTwoTitle => 'Usare 2 schermi nel carosello?';
-
-  @override
-  String get carouselTwoWarning =>
-      'Il carosello aprirà due canali insieme.\n• Se il tuo piano consente solo 1 schermo, alcuni canali resteranno senza immagine.\n• Alcuni server bloccano l\'account per un po\' quando si supera il limite di schermi.\n• Usare più schermi di quelli previsti può violare il contratto con il tuo fornitore.\nPuoi tornare a 1 qui in qualsiasi momento.';
-
-  @override
-  String get carouselTwoConfirm => 'Usa 2 schermi';
-
-  @override
   String get carouselRefresh => 'Aggiorna tutte le immagini ora';
 
   @override
-  String get carouselBackground => 'Aggiorna in background';
+  String get carouselLoads => 'Caricamenti insieme';
 
   @override
-  String get carouselBackgroundHint =>
-      'Con l\'app aperta, rifà le foto di questa lista ogni 30 minuti usando il secondo schermo del piano';
+  String get carouselLoadsHint =>
+      'Quanti canali il carosello apre alla volta. Ognuno usa uno schermo del piano: oltre quanto consentito dal piano, alcuni canali possono restare senza immagine e alcuni server bloccano l\'account per un po\'.';
+
+  @override
+  String get carouselExpire => 'Le foto del carosello spariscono dopo';
+
+  @override
+  String carouselExpireMinutes(int n) {
+    return '$n min';
+  }
+
+  @override
+  String get carouselClear => 'Elimina tutte le immagini';
 }

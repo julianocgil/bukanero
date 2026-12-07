@@ -13,10 +13,10 @@ import 'cover_image.dart';
 import 'snapshot_player.dart';
 
 /// Abre o carrossel do ao vivo: fotos do que está passando em [channels]
-/// (cartões, na ordem da lista), tiradas uma por vez ([screens] = 2: duas
-/// por vez). Abre rolado em [offset] e devolve a rolagem em [onOffset] ao
-/// fechar. [background] (null: opção escondida) é o "Atualizar em segundo
-/// plano". Devolve o cartão clicado, ou null.
+/// (cartões, na ordem da lista), [screens] canais por vez (o usuário muda
+/// na tela, e a escolha volta em [onScreens]). Abre rolado em [offset] e
+/// devolve a rolagem em [onOffset] ao fechar. Devolve o cartão clicado, ou
+/// null.
 Future<Channel?> showCarousel(
   BuildContext context, {
   required List<Channel> channels,
@@ -26,8 +26,8 @@ Future<Channel?> showCarousel(
   required int screens,
   double offset = 0,
   ValueChanged<double>? onOffset,
-  bool? background,
-  ValueChanged<bool>? onBackground,
+  Duration expire = const Duration(minutes: 30),
+  ValueChanged<int>? onScreens,
 }) {
   return showDialog<Channel>(
     context: context,
@@ -40,8 +40,8 @@ Future<Channel?> showCarousel(
         screens: screens,
         offset: offset,
         onOffset: onOffset,
-        background: background,
-        onBackground: onBackground,
+        expire: expire,
+        onScreens: onScreens,
       ),
     ),
   );
@@ -65,8 +65,8 @@ class _CarouselPage extends StatefulWidget {
     required this.screens,
     required this.offset,
     required this.onOffset,
-    required this.background,
-    required this.onBackground,
+    required this.expire,
+    required this.onScreens,
   });
 
   final List<Channel> channels;
@@ -74,12 +74,15 @@ class _CarouselPage extends StatefulWidget {
   final List<Channel> Function(Channel card) versionsOf;
   final Programme? Function(Channel card) nowOn;
 
-  /// Quantos canais abrir ao mesmo tempo (1 ou 2, nas Configurações).
+  /// Quantos canais abrir ao mesmo tempo (1 a [maxScreens]).
   final int screens;
+  static const int maxScreens = 5;
   final double offset;
   final ValueChanged<double>? onOffset;
-  final bool? background;
-  final ValueChanged<bool>? onBackground;
+
+  /// Foto mais velha que isto some do cartão (fica o logo até a nova).
+  final Duration expire;
+  final ValueChanged<int>? onScreens;
 
   @override
   State<_CarouselPage> createState() => _CarouselPageState();
@@ -93,9 +96,15 @@ class _CarouselPageState extends State<_CarouselPage> {
   // Muda a cada foto nova, para o cartão recarregar o arquivo.
   final Map<String, int> _version = <String, int>{};
   late final List<(String, List<Channel>)> _rows = _byGroup(widget.channels);
+  // Os cartões em sequência; o primeiro de cada categoria leva o nome dela.
+  late final List<(Channel, String?)> _cells = <(Channel, String?)>[
+    for (final (String group, List<Channel> cards) in _rows)
+      for (int i = 0; i < cards.length; i++) (cards[i], i == 0 ? group : null),
+  ];
+  static const double _headerHeight = 26;
   // Sendo fotografados agora: chave -> nome.
   final Map<String, String> _busy = <String, String>{};
-  late final int _screens = widget.screens.clamp(1, 2);
+  late int _screens = widget.screens.clamp(1, _CarouselPage.maxScreens);
   int _workers = 0;
   // Botão Atualizar: fotos de antes disto entram na fila como vencidas.
   DateTime? _forcedAt;
@@ -107,7 +116,6 @@ class _CarouselPageState extends State<_CarouselPage> {
   );
   // Guardada a cada rolagem: no dispose a grade já soltou o controle.
   late double _offset = widget.offset;
-  late bool? _background = widget.background;
 
   static List<(String, List<Channel>)> _byGroup(List<Channel> cs) {
     final Map<String, List<Channel>> m = <String, List<Channel>>{};
@@ -160,7 +168,8 @@ class _CarouselPageState extends State<_CarouselPage> {
     try {
       // Dá tempo do servidor liberar a conexão do player principal.
       await Future<void>.delayed(const Duration(milliseconds: 1500));
-      while (!_closed) {
+      // Com menos cargas escolhidas, os que sobram saem depois da foto.
+      while (!_closed && _workers <= _screens) {
         await _grabNext(grabber);
       }
     } finally {
@@ -218,13 +227,41 @@ class _CarouselPageState extends State<_CarouselPage> {
     return at.subtract(const Duration(days: 365));
   }
 
+  void _setScreens(int? n) {
+    if (n == null || n == _screens) return;
+    setState(() => _screens = n);
+    widget.onScreens?.call(n);
+    _startWorkers();
+  }
+
+  /// Apaga as fotos: os cartões voltam ao logo e a fila recomeça.
+  void _clearAll() => setState(() {
+    widget.store.clear();
+    _failed.clear();
+    _failedUntil.clear();
+    _forcedAt = null;
+    for (final Channel c in widget.channels) {
+      final String key = snapshotKey(c);
+      _version[key] = (_version[key] ?? 0) + 1;
+    }
+  });
+
   void _refreshAll() => setState(() {
     _forcedAt = DateTime.now();
     _failedUntil.clear();
   });
 
+  /// Hora da foto, se ela ainda vale para aparecer no cartão.
+  DateTime? _shownAt(String key) {
+    final DateTime? at = widget.store.takenAt(key);
+    if (at == null || DateTime.now().difference(at) >= widget.expire) {
+      return null;
+    }
+    return at;
+  }
+
   int get _withImage => widget.channels
-      .where((Channel c) => widget.store.takenAt(snapshotKey(c)) != null)
+      .where((Channel c) => _shownAt(snapshotKey(c)) != null)
       .length;
 
   Widget _card(Channel c) {
@@ -234,7 +271,7 @@ class _CarouselPageState extends State<_CarouselPage> {
       channel: c,
       file: widget.store.fileFor(key),
       second: widget.store.hasSecond(key) ? widget.store.secondFor(key) : null,
-      takenAt: widget.store.takenAt(key),
+      takenAt: _shownAt(key),
       version: _version[key] ?? 0,
       loading: _busy.containsKey(key),
       failed: _failed.contains(key),
@@ -249,10 +286,13 @@ class _CarouselPageState extends State<_CarouselPage> {
   Widget build(BuildContext context) {
     final ThemeData t = Theme.of(context);
     // Só rola para baixo: no computador a roda do mouse não rola fileiras
-    // para o lado. Cada categoria é um título e uma grade.
-    const SliverGridDelegate grid = SliverGridDelegateWithMaxCrossAxisExtent(
+    // para o lado. Uma grade só, em sequência; o nome da categoria vai em
+    // cima do primeiro cartão dela (categorias pequenas não deixam buracos).
+    final bool titles = _rows.length > 1;
+    final double header = titles ? _headerHeight : 0;
+    final SliverGridDelegate grid = SliverGridDelegateWithMaxCrossAxisExtent(
       maxCrossAxisExtent: _CarouselCard.width,
-      mainAxisExtent: _CarouselCard.height,
+      mainAxisExtent: _CarouselCard.height + header,
       crossAxisSpacing: 12,
       mainAxisSpacing: 12,
     );
@@ -261,24 +301,34 @@ class _CarouselPageState extends State<_CarouselPage> {
         : CustomScrollView(
             controller: _scroll,
             slivers: <Widget>[
-              for (final (String group, List<Channel> cards)
-                  in _rows) ...<Widget>[
-                if (_rows.length > 1)
-                  SliverPadding(
-                    padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
-                    sliver: SliverToBoxAdapter(
-                      child: Text(group, style: t.textTheme.titleMedium),
-                    ),
-                  ),
-                SliverPadding(
-                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-                  sliver: SliverGrid.builder(
-                    gridDelegate: grid,
-                    itemCount: cards.length,
-                    itemBuilder: (BuildContext ctx, int i) => _card(cards[i]),
-                  ),
+              SliverPadding(
+                padding: const EdgeInsets.all(16),
+                sliver: SliverGrid.builder(
+                  gridDelegate: grid,
+                  itemCount: _cells.length,
+                  itemBuilder: (BuildContext ctx, int i) {
+                    final (Channel c, String? group) = _cells[i];
+                    if (!titles) return _card(c);
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: <Widget>[
+                        SizedBox(
+                          height: header,
+                          child: group == null
+                              ? null
+                              : Text(
+                                  group,
+                                  style: t.textTheme.titleSmall,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                        ),
+                        Expanded(child: _card(c)),
+                      ],
+                    );
+                  },
                 ),
-              ],
+              ),
             ],
           );
     return Scaffold(
@@ -290,19 +340,31 @@ class _CarouselPageState extends State<_CarouselPage> {
         ),
         title: Text(tr.carousel),
         actions: <Widget>[
-          if (_background != null)
-            Tooltip(
-              message: tr.carouselBackgroundHint,
-              child: FilterChip(
-                label: Text(tr.carouselBackground),
-                selected: _background!,
-                onSelected: (bool on) {
-                  setState(() => _background = on);
-                  widget.onBackground?.call(on);
-                },
-              ),
+          Tooltip(
+            message: tr.carouselLoadsHint,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: <Widget>[
+                Text(tr.carouselLoads, style: t.textTheme.bodyMedium),
+                const SizedBox(width: 8),
+                DropdownButton<int>(
+                  value: _screens,
+                  underline: const SizedBox.shrink(),
+                  items: <DropdownMenuItem<int>>[
+                    for (int n = 1; n <= _CarouselPage.maxScreens; n++)
+                      DropdownMenuItem<int>(value: n, child: Text('$n')),
+                  ],
+                  onChanged: _setScreens,
+                ),
+              ],
             ),
-          const SizedBox(width: 4),
+          ),
+          const SizedBox(width: 8),
+          IconButton(
+            tooltip: tr.carouselClear,
+            icon: const Icon(Icons.delete_sweep_outlined),
+            onPressed: _clearAll,
+          ),
           IconButton(
             tooltip: tr.carouselRefresh,
             icon: const Icon(Icons.refresh),
