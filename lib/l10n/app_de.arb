@@ -231,5 +231,7 @@
   "carouselTwoTitle": "2 Bildschirme im Karussell nutzen?",
   "carouselTwoWarning": "Das Karussell öffnet zwei Sender gleichzeitig.\n• Erlaubt dein Tarif nur 1 Bildschirm, bleiben manche Sender ohne Bild.\n• Manche Server sperren das Konto eine Weile, wenn das Bildschirmlimit überschritten wird.\n• Mehr Bildschirme als gebucht zu nutzen, kann gegen den Vertrag mit deinem Anbieter verstoßen.\nDu kannst hier jederzeit zurück auf 1 stellen.",
   "carouselTwoConfirm": "2 Bildschirme nutzen",
-  "carouselRefresh": "Alle Bilder jetzt aktualisieren"
+  "carouselRefresh": "Alle Bilder jetzt aktualisieren",
+  "carouselBackground": "Im Hintergrund aktualisieren",
+  "carouselBackgroundHint": "Solange die App offen ist, werden die Bilder dieser Liste alle 30 Minuten über den zweiten Bildschirm des Tarifs neu aufgenommen"
 }

@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:media_kit/media_kit.dart';
@@ -39,6 +40,8 @@ import '../l10n/tr.dart';
 import '../data/account_info.dart';
 import '../data/snapshots.dart';
 import 'carousel_page.dart';
+import 'snapshot_background.dart';
+import 'snapshot_player.dart';
 
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
@@ -123,6 +126,16 @@ class _HomePageState extends State<HomePage> {
   DateTime _liveOkSince = DateTime.now();
   int _liveRetries = 0;
   bool _recovering = false;
+  // Fotos do carrossel: uma pasta por perfil, a mesma para o carrossel, o
+  // player principal e o segundo plano (que leem a hora das fotos dela).
+  SnapshotStore? _snapStore;
+  bool _snapping = false;
+  // Última lista aberta no carrossel e onde ela estava rolada.
+  List<Channel>? _carouselCards;
+  String? _carouselListKey;
+  double _carouselOffset = 0;
+  bool _carouselOpen = false;
+  SnapshotBackground? _background;
   // Episódio de série tocando: permite anterior/próximo e o "próximo
   // episódio em 15 s" no fim.
   ({Channel series, List<Episode> eps, int i})? _episode;
@@ -364,9 +377,100 @@ class _HomePageState extends State<HomePage> {
       onEditProfile: () => unawaited(_editProfile()),
       accountInfo: _accountInfo,
       carouselScreens: _carouselScreens,
-      onCarouselScreens: (int n) => _user?.setPref('carousel.screens', '$n'),
+      onCarouselScreens: (int n) {
+        _user?.setPref('carousel.screens', '$n');
+        _syncBackground();
+      },
     ),
   );
+
+  SnapshotStore? _snaps() {
+    final Profile? p = _profile;
+    if (p == null) return null;
+    return _snapStore ??= SnapshotStore.forProfile(p)..prune();
+  }
+
+  /// Troca ou apagamento de perfil: as fotos e a lista do carrossel eram do
+  /// anterior.
+  void _forgetSnapshots() {
+    _background?.stop();
+    _background = null;
+    _snapStore = null;
+    _carouselCards = null;
+    _carouselListKey = null;
+    _carouselOffset = 0;
+  }
+
+  bool get _backgroundOn => _user?.pref('carousel.background') == 'on';
+
+  /// Liga ou desliga o segundo plano: só com 2 telas, a opção marcada, uma
+  /// lista já aberta no carrossel e o carrossel fechado (ele tira as dele).
+  void _syncBackground() {
+    final SnapshotStore? store = _snaps();
+    final List<Channel>? cards = _carouselCards;
+    final bool want =
+        store != null &&
+        cards != null &&
+        !_carouselOpen &&
+        _backgroundOn &&
+        _carouselScreens() >= 2;
+    if (!want) {
+      _background?.stop();
+      _background = null;
+      return;
+    }
+    if (_background != null) return;
+    final SnapshotBackground bg = _background = SnapshotBackground(
+      cards: cards,
+      store: store,
+      versionsOf: _snapVersions,
+      busy: () => _live == null ? null : snapshotKey(_live!.card),
+    );
+    unawaited(bg.run());
+  }
+
+  /// Versões na ordem do player: a foto é da que você costuma ver.
+  List<Channel> _snapVersions(Channel card) => card.isGroup
+      ? <Channel>[for (final ChannelVersion v in _playOrder(card)) v.channel]
+      : <Channel>[card];
+
+  /// O canal ao vivo que você abriu já tocando há uns segundos: tira as
+  /// fotos dele para o carrossel (no máximo a cada 5 min), sem outra conexão.
+  Future<void> _snapLive() async {
+    final ({
+      Channel card,
+      String url,
+      String label,
+      List<ChannelVersion> left,
+      Set<ChannelVersion> tried,
+    })?
+    live = _live;
+    final SnapshotStore? store = _snaps();
+    if (live == null || store == null || _snapping) return;
+    final String key = snapshotKey(live.card);
+    final DateTime? at = store.takenAt(key);
+    if (at != null &&
+        DateTime.now().difference(at) < const Duration(minutes: 5)) {
+      return;
+    }
+    _snapping = true;
+    try {
+      // Sem a trava do player: abrir outro canal não espera a foto.
+      final NativePlayer np = _player.platform! as NativePlayer;
+      final Uint8List? a = await np.screenshot(synchronized: false);
+      await Future<void>.delayed(const Duration(seconds: 2));
+      if (!identical(live, _live) || a == null) return;
+      final Uint8List? b = await np.screenshot(synchronized: false);
+      if (!identical(live, _live)) return;
+      final List<Uint8List> shots = await shrinkSnapshots(<Uint8List>[a, ?b]);
+      if (shots.isEmpty || !identical(store, _snapStore)) return;
+      store.save(key, shots.first, second: shots.length > 1 ? shots[1] : null);
+    } on Object {
+      return; // sem foto desta vez
+    } finally {
+      _snapping = false;
+    }
+  }
 
   /// Canais abertos ao mesmo tempo pelo carrossel (padrão 1).
   int _carouselScreens() =>
@@ -439,6 +543,7 @@ class _HomePageState extends State<HomePage> {
     _autoFsTimer?.cancel();
     _stallTimer?.cancel();
     _nextTimer?.cancel();
+    _background?.stop();
     _health.dispose();
     _searchCtl.dispose();
     _closeData();
@@ -485,6 +590,7 @@ class _HomePageState extends State<HomePage> {
 
   void _apply(Profile p, {required bool refresh}) {
     _gen++;
+    _forgetSnapshots();
     _deferred.clear();
     saveLastProfileId(p.id);
     _player.stop();
@@ -836,6 +942,7 @@ class _HomePageState extends State<HomePage> {
     );
     if (ok != true || !mounted) return;
     _gen++; // cancela downloads deste perfil
+    _forgetSnapshots();
     _deferred.clear();
     await _player.stop();
     _closeData();
@@ -1051,9 +1158,16 @@ class _HomePageState extends State<HomePage> {
   /// para (pausado, a conexão continuaria ocupando uma tela do plano) e
   /// volta ao fechar, se nada for escolhido.
   Future<void> _openCarousel() async {
-    final Profile? p = _profile;
     final List<Channel>? list = _listCache;
-    if (p == null || list == null || _listSection != Section.live) return;
+    final SnapshotStore? store = _snaps();
+    if (store == null || list == null || _listSection != Section.live) return;
+    // Mesma categoria e busca: volta rolado onde estava.
+    final String listKey = '$_group\u0000$_query';
+    if (listKey != _carouselListKey) _carouselOffset = 0;
+    _carouselListKey = listKey;
+    _carouselCards = List<Channel>.of(list);
+    _carouselOpen = true;
+    _syncBackground();
     final ({
       Channel card,
       String url,
@@ -1072,21 +1186,24 @@ class _HomePageState extends State<HomePage> {
     _watchLive(null);
     await _player.stop();
     if (!mounted) return;
-    final SnapshotStore store = SnapshotStore.forProfile(p)..prune();
     final int now = DateTime.now().millisecondsSinceEpoch ~/ 1000;
+    final int screens = _carouselScreens();
     final Channel? c = await showCarousel(
       context,
-      channels: List<Channel>.of(list),
+      channels: _carouselCards!,
       store: store,
-      versionsOf: (Channel card) => card.isGroup
-          ? <Channel>[
-              for (final ChannelVersion v in _playOrder(card)) v.channel,
-            ]
-          : <Channel>[card],
+      versionsOf: _snapVersions,
       nowOn: (Channel card) => _nowOn(card, now),
-      screens: _carouselScreens(),
+      screens: screens,
+      offset: _carouselOffset,
+      onOffset: (double o) => _carouselOffset = o,
+      background: screens >= 2 ? _backgroundOn : null,
+      onBackground: (bool on) =>
+          _user?.setPref('carousel.background', on ? 'on' : 'off'),
     );
+    _carouselOpen = false;
     if (!mounted) return;
+    _syncBackground();
     if (c != null) {
       _play(c);
     } else if (live != null) {
@@ -1314,6 +1431,9 @@ class _HomePageState extends State<HomePage> {
       // Um minuto sem travar: a próxima travada começa reconectando de novo.
       if (now.difference(_liveOkSince) > const Duration(minutes: 1)) {
         _liveRetries = 0;
+      }
+      if (now.difference(_liveOkSince) > const Duration(seconds: 5)) {
+        unawaited(_snapLive());
       }
       return;
     }
@@ -2114,61 +2234,54 @@ class _HomePageState extends State<HomePage> {
       Future<SeriesExtra?>? extra,
     })?
     open = _seriesOpen;
+    // O painel abre por cima da grade, que continua montada e escondida:
+    // a árvore é a mesma com ou sem painel, e ao voltar a rolagem está onde
+    // estava.
+    Widget? panel;
     if (open != null && _section == Section.series) {
-      body = Stack(
-        fit: StackFit.expand,
-        children: <Widget>[
-          Offstage(child: body),
-          Positioned.fill(
-            child: SeriesPanel(
-              key: ValueKey<String>('series:${open.series.url}'),
-              title: open.series.name,
-              cover: open.series.logo,
-              episodes: open.eps,
-              plot: open.plot,
-              extra: open.extra,
-              lastUrl: _user?.pref('last.${open.series.name}'),
-              onPick: _onEpisodePicked,
-              onBack: _closeDetail,
-            ),
-          ),
-        ],
+      panel = SeriesPanel(
+        key: ValueKey<String>('series:${open.series.url}'),
+        title: open.series.name,
+        cover: open.series.logo,
+        episodes: open.eps,
+        plot: open.plot,
+        extra: open.extra,
+        lastUrl: _user?.pref('last.${open.series.name}'),
+        onPick: _onEpisodePicked,
+        onBack: _closeDetail,
       );
     }
 
     final Channel? detail = _detail;
     if (detail != null && _section == Section.movies) {
-      // StackFit.expand: a grade escondida mede zero; sem isso o painel
-      // ficava com largura zero e não aparecia.
-      body = Stack(
-        fit: StackFit.expand,
-        children: <Widget>[
-          Offstage(child: body),
-          Positioned.fill(
-            child: MoviePanel(
-              key: ValueKey<String>('detail:${detail.url}'),
-              movie: detail,
-              extra: _detailExtra,
-              preferred: detail.isGroup
-                  ? _playOrder(detail).first.channel
-                  : detail,
-              favorite: _isFavorite(detail, favs),
-              onBack: _closeDetail,
-              onToggleFavorite: () =>
-                  _toggleFavorite(detail, _isFavorite(detail, favs)),
-              onPlay: (Channel? version) {
-                _user?.addRecent(_section, detail);
-                if (version == null) {
-                  _play(detail);
-                } else {
-                  _playVersion(detail, version);
-                }
-              },
-            ),
-          ),
-        ],
+      panel = MoviePanel(
+        key: ValueKey<String>('detail:${detail.url}'),
+        movie: detail,
+        extra: _detailExtra,
+        preferred: detail.isGroup ? _playOrder(detail).first.channel : detail,
+        favorite: _isFavorite(detail, favs),
+        onBack: _closeDetail,
+        onToggleFavorite: () =>
+            _toggleFavorite(detail, _isFavorite(detail, favs)),
+        onPlay: (Channel? version) {
+          _user?.addRecent(_section, detail);
+          if (version == null) {
+            _play(detail);
+          } else {
+            _playVersion(detail, version);
+          }
+        },
       );
     }
+    // StackFit.expand: a grade escondida mede zero; sem isso o painel
+    // ficava com largura zero e não aparecia.
+    body = Stack(
+      fit: StackFit.expand,
+      children: <Widget>[
+        Offstage(offstage: panel != null, child: body),
+        if (panel != null) Positioned.fill(child: panel),
+      ],
+    );
 
     final String? group = _group;
     return Column(

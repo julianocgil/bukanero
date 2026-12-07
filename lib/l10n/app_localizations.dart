@@ -1497,6 +1497,18 @@ abstract class AppLocalizations {
   /// In pt, this message translates to:
   /// **'Atualizar todas as imagens agora'**
   String get carouselRefresh;
+
+  /// No description provided for @carouselBackground.
+  ///
+  /// In pt, this message translates to:
+  /// **'Atualizar em segundo plano'**
+  String get carouselBackground;
+
+  /// No description provided for @carouselBackgroundHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Com o app aberto, refaz as fotos desta lista a cada 30 minutos usando a segunda tela do plano'**
+  String get carouselBackgroundHint;
 }
 
 class _AppLocalizationsDelegate

@@ -836,4 +836,11 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get carouselRefresh => 'Atualizar todas as imagens agora';
+
+  @override
+  String get carouselBackground => 'Atualizar em segundo plano';
+
+  @override
+  String get carouselBackgroundHint =>
+      'Com o app aberto, refaz as fotos desta lista a cada 30 minutos usando a segunda tela do plano';
 }

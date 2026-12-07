@@ -684,5 +684,7 @@
   "carouselTwoTitle": "Usar 2 telas no carrossel?",
   "carouselTwoWarning": "O carrossel vai abrir dois canais ao mesmo tempo.\n• Se o seu plano só permite 1 tela, alguns canais vão ficar sem imagem.\n• Alguns servidores bloqueiam a conta por um tempo quando passam do limite de telas.\n• Usar mais telas do que o plano contratado pode ir contra o contrato com o seu provedor.\nDá para voltar para 1 aqui a qualquer momento.",
   "carouselTwoConfirm": "Usar 2 telas",
-  "carouselRefresh": "Atualizar todas as imagens agora"
+  "carouselRefresh": "Atualizar todas as imagens agora",
+  "carouselBackground": "Atualizar em segundo plano",
+  "carouselBackgroundHint": "Com o app aberto, refaz as fotos desta lista a cada 30 minutos usando a segunda tela do plano"
 }

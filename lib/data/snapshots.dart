@@ -123,3 +123,9 @@ Channel? nextSnapshot({
 
   return best(true) ?? best(false);
 }
+
+/// Prazo de [nextSnapshot] numa volta do segundo plano começada em [start]:
+/// entram as fotos tiradas até 5 min antes da volta (as mais novas vieram
+/// agora do carrossel ou do player), e nada se repete na mesma volta.
+Duration lapRefresh(DateTime start, DateTime now) =>
+    now.difference(start) + const Duration(minutes: 5);

@@ -231,5 +231,7 @@
   "carouselTwoTitle": "Use 2 screens in the carousel?",
   "carouselTwoWarning": "The carousel will open two channels at the same time.\n• If your plan only allows 1 screen, some channels will have no picture.\n• Some servers block the account for a while when the screen limit is exceeded.\n• Using more screens than your plan allows may break your agreement with your provider.\nYou can switch back to 1 here at any time.",
   "carouselTwoConfirm": "Use 2 screens",
-  "carouselRefresh": "Refresh all pictures now"
+  "carouselRefresh": "Refresh all pictures now",
+  "carouselBackground": "Refresh in background",
+  "carouselBackgroundHint": "While the app is open, retakes the pictures of this list every 30 minutes using the plan's second screen"
 }

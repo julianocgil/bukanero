@@ -840,4 +840,11 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get carouselRefresh => 'Alle Bilder jetzt aktualisieren';
+
+  @override
+  String get carouselBackground => 'Im Hintergrund aktualisieren';
+
+  @override
+  String get carouselBackgroundHint =>
+      'Solange die App offen ist, werden die Bilder dieser Liste alle 30 Minuten über den zweiten Bildschirm des Tarifs neu aufgenommen';
 }

@@ -231,5 +231,7 @@
   "carouselTwoTitle": "¿Usar 2 pantallas en el carrusel?",
   "carouselTwoWarning": "El carrusel abrirá dos canales a la vez.\n• Si tu plan solo permite 1 pantalla, algunos canales quedarán sin imagen.\n• Algunos servidores bloquean la cuenta por un tiempo cuando se supera el límite de pantallas.\n• Usar más pantallas de las contratadas puede ir en contra del contrato con tu proveedor.\nPuedes volver a 1 aquí en cualquier momento.",
   "carouselTwoConfirm": "Usar 2 pantallas",
-  "carouselRefresh": "Actualizar todas las imágenes ahora"
+  "carouselRefresh": "Actualizar todas las imágenes ahora",
+  "carouselBackground": "Actualizar en segundo plano",
+  "carouselBackgroundHint": "Con la app abierta, vuelve a tomar las fotos de esta lista cada 30 minutos usando la segunda pantalla del plan"
 }

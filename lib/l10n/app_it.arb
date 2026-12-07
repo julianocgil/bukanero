@@ -231,5 +231,7 @@
   "carouselTwoTitle": "Usare 2 schermi nel carosello?",
   "carouselTwoWarning": "Il carosello aprirà due canali insieme.\n• Se il tuo piano consente solo 1 schermo, alcuni canali resteranno senza immagine.\n• Alcuni server bloccano l'account per un po' quando si supera il limite di schermi.\n• Usare più schermi di quelli previsti può violare il contratto con il tuo fornitore.\nPuoi tornare a 1 qui in qualsiasi momento.",
   "carouselTwoConfirm": "Usa 2 schermi",
-  "carouselRefresh": "Aggiorna tutte le immagini ora"
+  "carouselRefresh": "Aggiorna tutte le immagini ora",
+  "carouselBackground": "Aggiorna in background",
+  "carouselBackgroundHint": "Con l'app aperta, rifà le foto di questa lista ogni 30 minuti usando il secondo schermo del piano"
 }

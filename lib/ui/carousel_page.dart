@@ -14,7 +14,9 @@ import 'snapshot_player.dart';
 
 /// Abre o carrossel do ao vivo: fotos do que está passando em [channels]
 /// (cartões, na ordem da lista), tiradas uma por vez ([screens] = 2: duas
-/// por vez). Devolve o cartão clicado, ou null.
+/// por vez). Abre rolado em [offset] e devolve a rolagem em [onOffset] ao
+/// fechar. [background] (null: opção escondida) é o "Atualizar em segundo
+/// plano". Devolve o cartão clicado, ou null.
 Future<Channel?> showCarousel(
   BuildContext context, {
   required List<Channel> channels,
@@ -22,6 +24,10 @@ Future<Channel?> showCarousel(
   required List<Channel> Function(Channel card) versionsOf,
   required Programme? Function(Channel card) nowOn,
   required int screens,
+  double offset = 0,
+  ValueChanged<double>? onOffset,
+  bool? background,
+  ValueChanged<bool>? onBackground,
 }) {
   return showDialog<Channel>(
     context: context,
@@ -32,6 +38,10 @@ Future<Channel?> showCarousel(
         versionsOf: versionsOf,
         nowOn: nowOn,
         screens: screens,
+        offset: offset,
+        onOffset: onOffset,
+        background: background,
+        onBackground: onBackground,
       ),
     ),
   );
@@ -53,6 +63,10 @@ class _CarouselPage extends StatefulWidget {
     required this.versionsOf,
     required this.nowOn,
     required this.screens,
+    required this.offset,
+    required this.onOffset,
+    required this.background,
+    required this.onBackground,
   });
 
   final List<Channel> channels;
@@ -62,6 +76,10 @@ class _CarouselPage extends StatefulWidget {
 
   /// Quantos canais abrir ao mesmo tempo (1 ou 2, nas Configurações).
   final int screens;
+  final double offset;
+  final ValueChanged<double>? onOffset;
+  final bool? background;
+  final ValueChanged<bool>? onBackground;
 
   @override
   State<_CarouselPage> createState() => _CarouselPageState();
@@ -84,6 +102,12 @@ class _CarouselPageState extends State<_CarouselPage> {
   final Set<SnapshotPlayer> _players = <SnapshotPlayer>{};
   bool _closed = false;
   Timer? _clock;
+  late final ScrollController _scroll = ScrollController(
+    initialScrollOffset: widget.offset,
+  );
+  // Guardada a cada rolagem: no dispose a grade já soltou o controle.
+  late double _offset = widget.offset;
+  late bool? _background = widget.background;
 
   static List<(String, List<Channel>)> _byGroup(List<Channel> cs) {
     final Map<String, List<Channel>> m = <String, List<Channel>>{};
@@ -103,6 +127,7 @@ class _CarouselPageState extends State<_CarouselPage> {
     _clock = Timer.periodic(const Duration(seconds: 30), (_) {
       if (mounted) setState(() {});
     });
+    _scroll.addListener(() => _offset = _scroll.offset);
     _startWorkers();
   }
 
@@ -117,6 +142,8 @@ class _CarouselPageState extends State<_CarouselPage> {
   void dispose() {
     _closed = true;
     _clock?.cancel();
+    widget.onOffset?.call(_offset);
+    _scroll.dispose();
     // Fecha as conexões já, mesmo no meio de uma foto: o player principal
     // vai voltar a tocar.
     for (final SnapshotPlayer p in _players) {
@@ -232,6 +259,7 @@ class _CarouselPageState extends State<_CarouselPage> {
     final Widget body = widget.channels.isEmpty
         ? Center(child: Text(tr.carouselEmpty))
         : CustomScrollView(
+            controller: _scroll,
             slivers: <Widget>[
               for (final (String group, List<Channel> cards)
                   in _rows) ...<Widget>[
@@ -262,6 +290,19 @@ class _CarouselPageState extends State<_CarouselPage> {
         ),
         title: Text(tr.carousel),
         actions: <Widget>[
+          if (_background != null)
+            Tooltip(
+              message: tr.carouselBackgroundHint,
+              child: FilterChip(
+                label: Text(tr.carouselBackground),
+                selected: _background!,
+                onSelected: (bool on) {
+                  setState(() => _background = on);
+                  widget.onBackground?.call(on);
+                },
+              ),
+            ),
+          const SizedBox(width: 4),
           IconButton(
             tooltip: tr.carouselRefresh,
             icon: const Icon(Icons.refresh),
@@ -331,6 +372,7 @@ class _CarouselCard extends StatefulWidget {
 }
 
 class _CarouselCardState extends State<_CarouselCard> {
+  static const int _cacheWidth = 440;
   static final Random _rnd = Random();
   // Cada cartão troca de foto no seu ritmo (começo, intervalo e transição
   // sorteados), para a tela não mudar toda de uma vez.
@@ -342,6 +384,9 @@ class _CarouselCardState extends State<_CarouselCard> {
   void initState() {
     super.initState();
     widget.onShown();
+    // A foto pode ter mudado com o carrossel fechado (player principal ou
+    // segundo plano): não usa a que ficou na memória.
+    _evict();
     _flip = Timer(Duration(milliseconds: _rnd.nextInt(3000)), _next);
   }
 
@@ -354,10 +399,14 @@ class _CarouselCardState extends State<_CarouselCard> {
   @override
   void didUpdateWidget(_CarouselCard old) {
     super.didUpdateWidget(old);
-    if (old.version != widget.version) {
-      unawaited(FileImage(widget.file).evict());
-      final File? b = widget.second;
-      if (b != null) unawaited(FileImage(b).evict());
+    if (old.version != widget.version) _evict();
+  }
+
+  /// Tira as fotos da memória de imagens, na chave usada por [Image.file]
+  /// com cacheWidth (a do arquivo sozinho não é a mesma).
+  void _evict() {
+    for (final File f in <File>[widget.file, ?widget.second]) {
+      unawaited(ResizeImage(FileImage(f), width: _cacheWidth).evict());
     }
   }
 
@@ -390,7 +439,7 @@ class _CarouselCardState extends State<_CarouselCard> {
                       widget.file,
                       key: ValueKey<int>(widget.version),
                       fit: BoxFit.cover,
-                      cacheWidth: 440,
+                      cacheWidth: _cacheWidth,
                       gaplessPlayback: true,
                     ),
                     if (widget.second case final File b)
@@ -401,7 +450,7 @@ class _CarouselCardState extends State<_CarouselCard> {
                           b,
                           key: ValueKey<int>(widget.version),
                           fit: BoxFit.cover,
-                          cacheWidth: 440,
+                          cacheWidth: _cacheWidth,
                           gaplessPlayback: true,
                         ),
                       ),

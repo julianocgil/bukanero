@@ -1,6 +1,7 @@
 import 'dart:async';
-import 'dart:typed_data';
 
+import 'package:flutter/foundation.dart';
+import 'package:image/image.dart' as img;
 import 'package:media_kit/media_kit.dart';
 
 /// Player sem tela e sem som que abre um canal, tira uma foto do primeiro
@@ -70,3 +71,17 @@ class SnapshotPlayer {
     await _p.dispose();
   }
 }
+
+/// Reduz fotos do player principal (na resolução do canal, até 4K) para o
+/// tamanho das do carrossel, fora da tela.
+Future<List<Uint8List>> shrinkSnapshots(List<Uint8List> jpegs) =>
+    compute(_shrink, jpegs);
+
+List<Uint8List> _shrink(List<Uint8List> jpegs) => <Uint8List>[
+  for (final Uint8List j in jpegs)
+    if (img.decodeJpg(j) case final img.Image i)
+      img.encodeJpg(
+        i.width > 640 ? img.copyResize(i, width: 640) : i,
+        quality: 85,
+      ),
+];
