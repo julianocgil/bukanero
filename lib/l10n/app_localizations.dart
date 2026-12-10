@@ -1479,6 +1479,12 @@ abstract class AppLocalizations {
   /// In pt, this message translates to:
   /// **'Apagar todas as imagens'**
   String get carouselClear;
+
+  /// No description provided for @carouselOffAir.
+  ///
+  /// In pt, this message translates to:
+  /// **'Fora do ar'**
+  String get carouselOffAir;
 }
 
 class _AppLocalizationsDelegate

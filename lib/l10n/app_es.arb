@@ -228,5 +228,6 @@
   "carouselLoadsHint": "Cuántos canales abre el carrusel a la vez. Cada uno usa una pantalla del plan: por encima de lo que permite el plan, algunos canales pueden quedar sin imagen, y algunos servidores bloquean la cuenta por un tiempo.",
   "carouselExpire": "Las fotos del carrusel desaparecen tras",
   "carouselExpireMinutes": "{n} min",
-  "carouselClear": "Borrar todas las imágenes"
+  "carouselClear": "Borrar todas las imágenes",
+  "carouselOffAir": "Fuera del aire"
 }

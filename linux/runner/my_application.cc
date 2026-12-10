@@ -5,6 +5,11 @@
 #include <gdk/gdkx.h>
 #endif
 
+#include <unistd.h>
+
+#include <chrono>
+#include <thread>
+
 #include "flutter/generated_plugin_registrant.h"
 
 struct _MyApplication {
@@ -17,6 +22,20 @@ G_DEFINE_TYPE(MyApplication, my_application, GTK_TYPE_APPLICATION)
 // Called when first Flutter frame received.
 static void first_frame_cb(MyApplication* self, FlView* view) {
   gtk_widget_show(gtk_widget_get_toplevel(GTK_WIDGET(view)));
+}
+
+// Fechar a janela com vídeo tocando: o encerramento do libmpv pode travar
+// ou derrubar o app (e o sistema mostra "não responde" ou erro). A janela
+// some na hora; se o encerramento normal não terminar em 2 s, o processo sai
+// direto. Os dados já estão gravados (o SQLite grava a cada alteração).
+static gboolean delete_event_cb(GtkWidget* window, GdkEvent* event,
+                                gpointer data) {
+  gtk_widget_hide(window);
+  std::thread([] {
+    std::this_thread::sleep_for(std::chrono::seconds(2));
+    _exit(0);
+  }).detach();
+  return FALSE;
 }
 
 // Implements GApplication::activate.
@@ -53,6 +72,8 @@ static void my_application_activate(GApplication* application) {
   }
 
   gtk_window_set_default_size(window, 1280, 720);
+  g_signal_connect(window, "delete-event", G_CALLBACK(delete_event_cb),
+                   nullptr);
 
   g_autoptr(FlDartProject) project = fl_dart_project_new();
   fl_dart_project_set_dart_entrypoint_arguments(

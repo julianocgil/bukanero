@@ -228,5 +228,6 @@
   "carouselLoadsHint": "How many channels the carousel opens at once. Each one uses a screen of your plan: above what the plan allows, some channels may get no picture, and some servers block the account for a while.",
   "carouselExpire": "Carousel pictures disappear after",
   "carouselExpireMinutes": "{n} min",
-  "carouselClear": "Delete all pictures"
+  "carouselClear": "Delete all pictures",
+  "carouselOffAir": "Off air"
 }

@@ -122,4 +122,49 @@ void main() {
     expect(s.hasSecond(a), isFalse);
     expect(s.secondFor(a).existsSync(), isFalse);
   });
+
+  test('memória: fora do ar por 24 h e a versão que abriu primeiro', () {
+    final Directory dir = Directory.systemTemp.createTempSync('snap_test');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    final SnapshotStore s = SnapshotStore(dir);
+    final String card = snapshotKey(_ch('A'));
+    final List<Channel> vs = <Channel>[_ch('A HD'), _ch('A FHD'), _ch('A 4K')];
+    expect(s.versionsToTry(card, vs).map((Channel c) => c.name), <String>[
+      'A HD',
+      'A FHD',
+      'A 4K',
+    ]);
+    final DateTime today = DateTime.now();
+    s.markDead(vs[0].url, now: today);
+    s.markGood(card, vs[2].url);
+    expect(s.isDead(vs[0].url, now: today), isTrue);
+    expect(
+      s.isDead(vs[0].url, now: today.add(const Duration(hours: 25))),
+      isFalse,
+    );
+    // Lida de novo do disco, como na próxima abertura do carrossel.
+    final SnapshotStore again = SnapshotStore(dir);
+    expect(again.versionsToTry(card, vs).map((Channel c) => c.name), <String>[
+      'A 4K',
+      'A FHD',
+    ]);
+    // Apagar as fotos e limpar as velhas não apagam a memória.
+    again.clear();
+    again.prune(now: now.add(const Duration(days: 30)));
+    expect(SnapshotStore(dir).versionsToTry(card, vs).first.name, 'A 4K');
+    // A versão abriu de novo: sai do fora do ar.
+    again.markGood(card, vs[0].url);
+    expect(again.isDead(vs[0].url), isFalse);
+  });
+
+  test('cartão com todas as versões fora do ar fica sem tentativas', () {
+    final Directory dir = Directory.systemTemp.createTempSync('snap_test');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    final SnapshotStore s = SnapshotStore(dir);
+    final Channel c = _ch('B');
+    s.markDead(c.url);
+    expect(s.versionsToTry(snapshotKey(c), <Channel>[c]), isEmpty);
+    s.clearDead();
+    expect(s.versionsToTry(snapshotKey(c), <Channel>[c]), hasLength(1));
+  });
 }

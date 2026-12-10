@@ -93,6 +93,12 @@ class _CarouselPageState extends State<_CarouselPage> {
   final Set<String> _visible = <String>{};
   final Map<String, DateTime> _failedUntil = <String, DateTime>{};
   final Set<String> _failed = <String>{};
+  // Cartões com todas as versões fora do ar (404 nas últimas 24 h): saem da
+  // fila até o Atualizar.
+  late final Set<String> _offAir = <String>{
+    for (final Channel c in _order)
+      if (_tries(c).isEmpty) snapshotKey(c),
+  };
   // Muda a cada foto nova, para o cartão recarregar o arquivo.
   final Map<String, int> _version = <String, int>{};
   late final List<(String, List<Channel>)> _rows = _byGroup(widget.channels);
@@ -102,6 +108,10 @@ class _CarouselPageState extends State<_CarouselPage> {
       for (int i = 0; i < cards.length; i++) (cards[i], i == 0 ? group : null),
   ];
   static const double _headerHeight = 26;
+  // A fila anda na ordem em que os cartões aparecem na tela.
+  late final List<Channel> _order = <Channel>[
+    for (final (Channel c, String? _) in _cells) c,
+  ];
   // Sendo fotografados agora: chave -> nome.
   final Map<String, String> _busy = <String, String>{};
   late int _screens = widget.screens.clamp(1, _CarouselPage.maxScreens);
@@ -181,11 +191,11 @@ class _CarouselPageState extends State<_CarouselPage> {
 
   Future<void> _grabNext(SnapshotPlayer grabber) async {
     final Channel? c = nextSnapshot(
-      cards: widget.channels,
+      cards: _order,
       visible: _visible,
       takenAt: _queueTakenAt,
       failedUntil: _failedUntil,
-      busy: _busy.keys.toSet(),
+      busy: <String>{..._busy.keys, ..._offAir},
       now: DateTime.now(),
     );
     if (c == null) {
@@ -195,14 +205,23 @@ class _CarouselPageState extends State<_CarouselPage> {
     final String key = snapshotKey(c);
     setState(() => _busy[key] = c.name);
     List<Uint8List> img = const <Uint8List>[];
-    // A versão que abriria no player; se não abrir, a seguinte.
-    for (final Channel v in widget.versionsOf(c).take(2)) {
-      img = await grabber.grab(v.url);
-      if (img.isNotEmpty || _closed) break;
+    // A última versão que abriu (ou a do player); se não abrir, a seguinte.
+    for (final Channel v in _tries(c).take(2)) {
+      final ({List<Uint8List> shots, bool notFound}) r = await grabber.grab(
+        v.url,
+      );
+      if (_closed) return;
+      img = r.shots;
+      if (img.isNotEmpty) {
+        widget.store.markGood(key, v.url);
+        break;
+      }
+      if (r.notFound) widget.store.markDead(v.url);
     }
     if (_closed) return;
     setState(() {
       _busy.remove(key);
+      if (_tries(c).isEmpty) _offAir.add(key);
       if (img.isEmpty) {
         _failed.add(key);
         _failedUntil[key] = DateTime.now().add(const Duration(minutes: 10));
@@ -218,13 +237,14 @@ class _CarouselPageState extends State<_CarouselPage> {
     });
   }
 
-  /// Hora da foto para a fila: depois do Atualizar, as anteriores contam
-  /// como velhas (na tela primeiro, como sempre).
+  /// Hora da foto para a fila. Sem foto à mostra (vencida, ou de antes do
+  /// Atualizar) conta como sem foto: entra na ordem dos cartões, não na da
+  /// foto mais velha.
   DateTime? _queueTakenAt(String key) {
-    final DateTime? at = widget.store.takenAt(key);
+    final DateTime? at = _shownAt(key);
     final DateTime? forced = _forcedAt;
     if (at == null || forced == null || !at.isBefore(forced)) return at;
-    return at.subtract(const Duration(days: 365));
+    return null;
   }
 
   void _setScreens(int? n) {
@@ -249,7 +269,13 @@ class _CarouselPageState extends State<_CarouselPage> {
   void _refreshAll() => setState(() {
     _forcedAt = DateTime.now();
     _failedUntil.clear();
+    // Os fora do ar podem ter voltado.
+    widget.store.clearDead();
+    _offAir.clear();
   });
+
+  List<Channel> _tries(Channel c) =>
+      widget.store.versionsToTry(snapshotKey(c), widget.versionsOf(c));
 
   /// Hora da foto, se ela ainda vale para aparecer no cartão.
   DateTime? _shownAt(String key) {
@@ -274,7 +300,8 @@ class _CarouselPageState extends State<_CarouselPage> {
       takenAt: _shownAt(key),
       version: _version[key] ?? 0,
       loading: _busy.containsKey(key),
-      failed: _failed.contains(key),
+      failed: _failed.contains(key) || _offAir.contains(key),
+      offAir: _offAir.contains(key),
       programme: widget.nowOn(c),
       onShown: () => _visible.add(key),
       onHidden: () => _visible.remove(key),
@@ -407,6 +434,7 @@ class _CarouselCard extends StatefulWidget {
     required this.second,
     required this.loading,
     required this.failed,
+    required this.offAir,
     required this.programme,
     required this.onShown,
     required this.onHidden,
@@ -424,6 +452,7 @@ class _CarouselCard extends StatefulWidget {
   final int version;
   final bool loading;
   final bool failed;
+  final bool offAir;
   final Programme? programme;
   final VoidCallback onShown;
   final VoidCallback onHidden;
@@ -559,7 +588,9 @@ class _CarouselCardState extends State<_CarouselCard> {
                               ],
                               Text(
                                 widget.failed && !widget.loading
-                                    ? tr.carouselNoImage
+                                    ? (widget.offAir
+                                          ? tr.carouselOffAir
+                                          : tr.carouselNoImage)
                                     : at != null
                                     ? snapshotAge(at, DateTime.now())
                                     : tr.carouselLoading,

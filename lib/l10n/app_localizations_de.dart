@@ -830,4 +830,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get carouselClear => 'Alle Bilder löschen';
+
+  @override
+  String get carouselOffAir => 'Nicht verfügbar';
 }

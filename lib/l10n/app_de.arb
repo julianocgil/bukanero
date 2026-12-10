@@ -228,5 +228,6 @@
   "carouselLoadsHint": "Wie viele Sender das Karussell gleichzeitig öffnet. Jeder belegt einen Bildschirm des Tarifs: über das Erlaubte hinaus bleiben manche Sender ohne Bild, und manche Server sperren das Konto für eine Weile.",
   "carouselExpire": "Karussellbilder verschwinden nach",
   "carouselExpireMinutes": "{n} Min.",
-  "carouselClear": "Alle Bilder löschen"
+  "carouselClear": "Alle Bilder löschen",
+  "carouselOffAir": "Nicht verfügbar"
 }

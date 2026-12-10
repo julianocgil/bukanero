@@ -826,4 +826,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get carouselClear => 'Apagar todas as imagens';
+
+  @override
+  String get carouselOffAir => 'Fora do ar';
 }

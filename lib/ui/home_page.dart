@@ -129,6 +129,7 @@ class _HomePageState extends State<HomePage> {
   // player principal e o segundo plano (que leem a hora das fotos dela).
   SnapshotStore? _snapStore;
   bool _snapping = false;
+  bool _snapAgain = false;
   // Onde o carrossel estava rolado, e em qual lista (categoria e busca).
   String? _carouselListKey;
   double _carouselOffset = 0;
@@ -400,9 +401,10 @@ class _HomePageState extends State<HomePage> {
       ? <Channel>[for (final ChannelVersion v in _playOrder(card)) v.channel]
       : <Channel>[card];
 
-  /// O canal ao vivo que você abriu já tocando há uns segundos: tira as
-  /// fotos dele para o carrossel (no máximo a cada 5 min), sem outra conexão.
-  Future<void> _snapLive() async {
+  /// O canal ao vivo tocando: tira as fotos dele para o carrossel, sem outra
+  /// conexão. [fresh]: acabou de começar (você abriu ou trocou de canal), tira
+  /// na hora; senão, no máximo a cada 5 min.
+  Future<void> _snapLive({bool fresh = false}) async {
     final ({
       Channel card,
       String url,
@@ -412,10 +414,18 @@ class _HomePageState extends State<HomePage> {
     })?
     live = _live;
     final SnapshotStore? store = _snaps();
-    if (live == null || store == null || _snapping) return;
+    if (live == null || store == null) return;
+    if (_snapping) {
+      // Ainda na foto do canal anterior: esta sai logo depois.
+      if (fresh) _snapAgain = true;
+      return;
+    }
     final String key = snapshotKey(live.card);
+    // Abriu: é a versão que funciona, e a que o carrossel tenta primeiro.
+    if (fresh) store.markGood(key, live.url);
     final DateTime? at = store.takenAt(key);
-    if (at != null &&
+    if (!fresh &&
+        at != null &&
         DateTime.now().difference(at) < const Duration(minutes: 5)) {
       return;
     }
@@ -424,10 +434,12 @@ class _HomePageState extends State<HomePage> {
       // Sem a trava do player: abrir outro canal não espera a foto.
       final NativePlayer np = _player.platform! as NativePlayer;
       final Uint8List? a = await np.screenshot(synchronized: false);
-      await Future<void>.delayed(const Duration(seconds: 2));
       if (!identical(live, _live) || a == null) return;
-      final Uint8List? b = await np.screenshot(synchronized: false);
-      if (!identical(live, _live)) return;
+      await Future<void>.delayed(const Duration(seconds: 1));
+      // Trocou de canal no meio: fica só a primeira.
+      final Uint8List? b = identical(live, _live)
+          ? await np.screenshot(synchronized: false)
+          : null;
       final List<Uint8List> shots = await shrinkSnapshots(<Uint8List>[a, ?b]);
       if (shots.isEmpty || !identical(store, _snapStore)) return;
       store.save(key, shots.first, second: shots.length > 1 ? shots[1] : null);
@@ -435,6 +447,10 @@ class _HomePageState extends State<HomePage> {
       return; // sem foto desta vez
     } finally {
       _snapping = false;
+      if (_snapAgain) {
+        _snapAgain = false;
+        unawaited(_snapLive(fresh: true));
+      }
     }
   }
 
@@ -1354,12 +1370,23 @@ class _HomePageState extends State<HomePage> {
       unawaited(_playGroup(c, _playOrder(c), 0));
       return;
     }
-    _playToken++;
-    _watchLive(_section == Section.live ? c : null, url: c.url, label: c.name);
+    final int token = ++_playToken;
+    final bool live = _section == Section.live;
+    _watchLive(live ? c : null, url: c.url, label: c.name);
     setState(() {
       _playing = c.name;
       _playingUrl = c.url;
     });
+    if (live) {
+      // Começou a tocar: foto do cartão na hora (zapear também atualiza).
+      unawaited(
+        _waitStart().then((bool ok) {
+          if (ok && token == _playToken && mounted) {
+            unawaited(_snapLive(fresh: true));
+          }
+        }),
+      );
+    }
     _player.open(Media(c.url));
   }
 
@@ -1507,6 +1534,7 @@ class _HomePageState extends State<HomePage> {
         ],
         tried: done,
       );
+      unawaited(_snapLive(fresh: true));
     }
     if (ok || token != _playToken || !mounted) return;
     final List<ChannelVersion> left = <ChannelVersion>[

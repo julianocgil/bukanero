@@ -25,42 +25,58 @@ class SnapshotPlayer {
   }
 
   /// Duas fotos JPEG do canal em [url], com [gap] entre elas (só uma se a
-  /// segunda falhar); vazio se não abrir em [timeout].
-  Future<List<Uint8List>> grab(
+  /// segunda falhar); sem fotos se não abrir em [timeout]. [notFound]: o
+  /// servidor respondeu que o canal não existe (404/410).
+  Future<({List<Uint8List> shots, bool notFound})> grab(
     String url, {
     Duration timeout = const Duration(seconds: 15),
-    Duration gap = const Duration(seconds: 2),
+    Duration gap = const Duration(seconds: 1),
   }) async {
-    if (_disposed) return const <Uint8List>[];
+    const List<Uint8List> none = <Uint8List>[];
+    if (_disposed) return (shots: none, notFound: false);
     await _setup();
     final DateTime limit = DateTime.now().add(timeout);
     bool failed = false;
+    bool notFound = false;
     final StreamSubscription<String> err = _p.stream.error.listen(
       (String _) => failed = true,
     );
+    // O 404 vem no registro do ffmpeg ("HTTP error 404 Not Found"); o texto
+    // é só lido aqui, nunca guardado (pode ter o endereço).
+    final StreamSubscription<PlayerLog> log = _p.stream.log.listen((
+      PlayerLog l,
+    ) {
+      if (l.text.contains('HTTP error 404') ||
+          l.text.contains('HTTP error 410')) {
+        notFound = true;
+      }
+    });
     try {
       await _p.open(Media(url));
-      Duration? first;
       while (!_disposed && !failed && DateTime.now().isBefore(limit)) {
-        await Future<void>.delayed(const Duration(milliseconds: 300));
-        final Duration pos = _p.state.position;
-        first ??= pos;
-        // Já há imagem e ela andou um pouco: o quadro não é o cinza inicial.
+        await Future<void>.delayed(const Duration(milliseconds: 100));
+        // Foto já no primeiro quadro: o mpv só mostra a partir de um quadro
+        // completo (medido: nunca sai cinza), e ele chega em ~2 s.
         if (_p.state.width == null || _p.state.width == 0) continue;
-        if (pos - first < const Duration(milliseconds: 500)) continue;
         final Uint8List? img = await _p.screenshot(format: 'image/jpeg');
         if (img == null || img.length <= 2000) continue;
         // A segunda, um pouco depois, dá a ideia de movimento no cartão.
         await Future<void>.delayed(gap);
-        if (_disposed || failed) return <Uint8List>[img];
+        if (_disposed || failed) {
+          return (shots: <Uint8List>[img], notFound: false);
+        }
         final Uint8List? img2 = await _p.screenshot(format: 'image/jpeg');
-        return <Uint8List>[img, if (img2 != null && img2.length > 2000) img2];
+        return (
+          shots: <Uint8List>[img, if (img2 != null && img2.length > 2000) img2],
+          notFound: false,
+        );
       }
-      return const <Uint8List>[];
+      return (shots: none, notFound: notFound);
     } on Object {
-      return const <Uint8List>[];
+      return (shots: none, notFound: notFound);
     } finally {
       await err.cancel();
+      await log.cancel();
       if (!_disposed) await _p.stop();
     }
   }

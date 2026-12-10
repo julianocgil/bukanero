@@ -228,5 +228,6 @@
   "carouselLoadsHint": "Combien de chaînes le carrousel ouvre à la fois. Chacune utilise un écran de l'abonnement : au-delà de ce qu'il permet, certaines chaînes peuvent rester sans image, et certains serveurs bloquent le compte pendant un moment.",
   "carouselExpire": "Les images du carrousel disparaissent après",
   "carouselExpireMinutes": "{n} min",
-  "carouselClear": "Supprimer toutes les images"
+  "carouselClear": "Supprimer toutes les images",
+  "carouselOffAir": "Hors service"
 }

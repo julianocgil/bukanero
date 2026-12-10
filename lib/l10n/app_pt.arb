@@ -678,5 +678,6 @@
       }
     }
   },
-  "carouselClear": "Apagar todas as imagens"
+  "carouselClear": "Apagar todas as imagens",
+  "carouselOffAir": "Fora do ar"
 }
