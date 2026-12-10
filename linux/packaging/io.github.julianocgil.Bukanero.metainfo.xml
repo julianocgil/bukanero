@@ -89,6 +89,16 @@
   </supports>
 
   <releases>
+    <release version="0.9.1" date="2026-12-09">
+      <description>
+        <ul>
+          <li>Carousel pictures load faster (about 3 seconds per channel instead of 4.5) and in the order of the cards on screen</li>
+          <li>Channels the server reports as missing are skipped for 24 hours, and the version that last worked is tried first</li>
+          <li>Opening or switching channels updates that card's carousel picture right away</li>
+          <li>Closing the window while a video plays no longer hangs</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.9.0" date="2026-12-07">
       <description>
         <ul>
