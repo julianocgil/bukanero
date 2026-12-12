@@ -16,6 +16,13 @@ void main() {
     expect(a, snapshotFileName(snapshotKey(_ch('Canal Um'))));
     expect(a, isNot(snapshotFileName(snapshotKey(_ch('Canal Dois')))));
     expect(a, matches(RegExp(r'^[0-9a-f]{16}\.jpg$')));
+    // Nenhum nome com sinal de menos (metade dos hashes tem o bit alto).
+    for (int i = 0; i < 200; i++) {
+      expect(
+        snapshotFileName(snapshotKey(_ch('Canal $i'))),
+        matches(RegExp(r'^[0-9a-f]{16}\.jpg$')),
+      );
+    }
   });
 
   group('nextSnapshot', () {

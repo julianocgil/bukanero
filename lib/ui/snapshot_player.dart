@@ -88,16 +88,21 @@ class SnapshotPlayer {
   }
 }
 
-/// Reduz fotos do player principal (na resolução do canal, até 4K) para o
-/// tamanho das do carrossel, fora da tela.
-Future<List<Uint8List>> shrinkSnapshots(List<Uint8List> jpegs) =>
-    compute(_shrink, jpegs);
+/// Quadros do vídeo capturados da tela (largura, altura, RGBA) em JPEG,
+/// fora da tela.
+Future<List<Uint8List>> encodeFrames(List<(int, int, Uint8List)> frames) =>
+    compute(_encode, frames);
 
-List<Uint8List> _shrink(List<Uint8List> jpegs) => <Uint8List>[
-  for (final Uint8List j in jpegs)
-    if (img.decodeJpg(j) case final img.Image i)
-      img.encodeJpg(
-        i.width > 640 ? img.copyResize(i, width: 640) : i,
-        quality: 85,
+List<Uint8List> _encode(List<(int, int, Uint8List)> frames) => <Uint8List>[
+  for (final (int w, int h, Uint8List rgba) in frames)
+    img.encodeJpg(
+      img.Image.fromBytes(
+        width: w,
+        height: h,
+        bytes: rgba.buffer,
+        numChannels: 4,
+        order: img.ChannelOrder.rgba,
       ),
+      quality: 85,
+    ),
 ];

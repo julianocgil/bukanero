@@ -17,7 +17,9 @@ String _hash(String s) {
     h ^= b;
     h *= 0x100000001b3;
   }
-  return h.toUnsigned(64).toRadixString(16).padLeft(16, '0');
+  // Sem sinal: o int do Dart tem sinal, e metade dos hashes sairia "-...".
+  return (h >>> 32).toRadixString(16).padLeft(8, '0') +
+      (h & 0xffffffff).toRadixString(16).padLeft(8, '0');
 }
 
 /// Nome de arquivo sem nada da lista.

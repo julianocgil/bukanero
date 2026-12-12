@@ -1,8 +1,10 @@
 import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
+import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:media_kit/media_kit.dart';
 import 'package:media_kit_video/media_kit_video.dart';
 
@@ -130,6 +132,13 @@ class _HomePageState extends State<HomePage> {
   SnapshotStore? _snapStore;
   bool _snapping = false;
   bool _snapAgain = false;
+  // Cópia pequena do vídeo atrás do player, só para a foto do carrossel: com
+  // a placa de vídeo decodificando, o mpv não tira foto (medido: volta vazia).
+  final GlobalKey _snapFrame = GlobalKey();
+  // Lista do ao vivo: rolar até o canal escolhido no carrossel ou no guia.
+  final ScrollController _liveScroll = ScrollController();
+  final GlobalKey _playingTile = GlobalKey();
+  static const Size _snapFrameSize = Size(160, 90);
   // Onde o carrossel estava rolado, e em qual lista (categoria e busca).
   String? _carouselListKey;
   double _carouselOffset = 0;
@@ -431,16 +440,17 @@ class _HomePageState extends State<HomePage> {
     }
     _snapping = true;
     try {
-      // Sem a trava do player: abrir outro canal não espera a foto.
-      final NativePlayer np = _player.platform! as NativePlayer;
-      final Uint8List? a = await np.screenshot(synchronized: false);
+      final (int, int, Uint8List)? a = await _grabFrame();
       if (!identical(live, _live) || a == null) return;
       await Future<void>.delayed(const Duration(seconds: 1));
       // Trocou de canal no meio: fica só a primeira.
-      final Uint8List? b = identical(live, _live)
-          ? await np.screenshot(synchronized: false)
+      final (int, int, Uint8List)? b = identical(live, _live)
+          ? await _grabFrame()
           : null;
-      final List<Uint8List> shots = await shrinkSnapshots(<Uint8List>[a, ?b]);
+      final List<Uint8List> shots = await encodeFrames(<(int, int, Uint8List)>[
+        a,
+        ?b,
+      ]);
       if (shots.isEmpty || !identical(store, _snapStore)) return;
       store.save(key, shots.first, second: shots.length > 1 ? shots[1] : null);
     } on Object {
@@ -452,6 +462,78 @@ class _HomePageState extends State<HomePage> {
         unawaited(_snapLive(fresh: true));
       }
     }
+  }
+
+  /// O quadro do vídeo na tela, em 640 px de largura (RGBA); null se ainda
+  /// não há imagem (tudo escuro) ou a cópia não está desenhada (tela cheia).
+  Future<(int, int, Uint8List)?> _grabFrame() async {
+    final RenderObject? r = _snapFrame.currentContext?.findRenderObject();
+    if (r is! RenderRepaintBoundary) return null;
+    try {
+      final ui.Image im = await r.toImage(
+        pixelRatio: 640 / _snapFrameSize.width,
+      );
+      final int w = im.width;
+      final int h = im.height;
+      final ByteData? bytes = await im.toByteData();
+      im.dispose();
+      if (bytes == null) return null;
+      // Amostra: pelo menos 5% dos pontos com alguma luz.
+      int lit = 0;
+      int seen = 0;
+      for (int i = 0; i + 3 < bytes.lengthInBytes; i += 4 * 97) {
+        seen++;
+        if (bytes.getUint8(i) + bytes.getUint8(i + 1) + bytes.getUint8(i + 2) >
+            45) {
+          lit++;
+        }
+      }
+      if (lit * 20 < seen) return null;
+      return (w, h, bytes.buffer.asUint8List());
+    } on Object {
+      return null;
+    }
+  }
+
+  /// Canal escolhido fora da lista (carrossel, guia): rola a lista do ao vivo
+  /// até ele. Os cartões têm alturas diferentes e só existem os da tela, por
+  /// isso pula para perto pela altura média e depois acerta pelo cartão.
+  void _revealPlaying(Channel c) {
+    final List<Channel>? list = _listCache;
+    if (list == null || _listSection != Section.live) return;
+    final int i = list.indexWhere((Channel x) => x.url == c.url);
+    if (i < 0) return;
+    // A altura total também é estimada pela lista: depois de cada pulo ela
+    // melhora, então tenta algumas vezes antes de desistir.
+    void step(int tries) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        final BuildContext? tile = _playingTile.currentContext;
+        if (tile != null) {
+          unawaited(
+            Scrollable.ensureVisible(
+              tile,
+              alignment: 0.5,
+              duration: const Duration(milliseconds: 200),
+            ),
+          );
+          return;
+        }
+        if (tries == 0 || !_liveScroll.hasClients) return;
+        final ScrollPosition pos = _liveScroll.position;
+        final double average =
+            (pos.maxScrollExtent + pos.viewportDimension) / list.length;
+        _liveScroll.jumpTo(
+          (i * average - pos.viewportDimension / 2).clamp(
+            0,
+            pos.maxScrollExtent,
+          ),
+        );
+        step(tries - 1);
+      });
+    }
+
+    step(4);
   }
 
   /// Canais que o carrossel abre ao mesmo tempo (1 a 5, padrão 1).
@@ -527,6 +609,7 @@ class _HomePageState extends State<HomePage> {
     _nextTimer?.cancel();
     _health.dispose();
     _searchCtl.dispose();
+    _liveScroll.dispose();
     _closeData();
     _listProgress.dispose();
     _perf.dispose();
@@ -1181,6 +1264,7 @@ class _HomePageState extends State<HomePage> {
     if (!mounted) return;
     if (c != null) {
       _play(c);
+      _revealPlaying(c);
     } else if (live != null) {
       // Volta o canal que estava tocando, com o vigia de travadas.
       final int token = ++_playToken;
@@ -1235,7 +1319,10 @@ class _HomePageState extends State<HomePage> {
           ? user.favorites(Section.live)
           : null,
     );
-    if (c != null && mounted) _play(c);
+    if (c != null && mounted) {
+      _play(c);
+      _revealPlaying(c);
+    }
   }
 
   void _onItemTap(Channel c) {
@@ -1915,6 +2002,17 @@ class _HomePageState extends State<HomePage> {
             Expanded(
               child: Stack(
                 children: <Widget>[
+                  // Coberta pelo player: só para a foto do carrossel.
+                  Positioned(
+                    left: 0,
+                    top: 0,
+                    width: _snapFrameSize.width,
+                    height: _snapFrameSize.height,
+                    child: RepaintBoundary(
+                      key: _snapFrame,
+                      child: Video(controller: _video, controls: null),
+                    ),
+                  ),
                   Positioned.fill(
                     child: PlayerView(
                       controller: _video,
@@ -2116,7 +2214,7 @@ class _HomePageState extends State<HomePage> {
     Widget liveTile(BuildContext context, int i) {
       final Channel c = items[i];
       final bool hidden = _isHidden(c, hiddenItems);
-      return LiveTile(
+      final Widget tile = LiveTile(
         key: ValueKey<String>(c.url),
         channel: c,
         selected: c.url == _playingUrl,
@@ -2134,6 +2232,9 @@ class _HomePageState extends State<HomePage> {
             ? null
             : () => _regroup(_separatedKeyOf(c)!),
       );
+      return c.url == _playingUrl
+          ? KeyedSubtree(key: _playingTile, child: tile)
+          : tile;
     }
 
     Widget body;
@@ -2144,6 +2245,7 @@ class _HomePageState extends State<HomePage> {
     } else if (live && !_wide) {
       body = ListView.builder(
         key: listKey,
+        controller: _liveScroll,
         itemCount: items.length,
         itemBuilder: liveTile,
       );
@@ -2151,6 +2253,7 @@ class _HomePageState extends State<HomePage> {
       // Ampliada: canais em colunas.
       body = GridView.builder(
         key: listKey,
+        controller: _liveScroll,
         padding: const EdgeInsets.symmetric(horizontal: 4),
         gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
           maxCrossAxisExtent: 420,
