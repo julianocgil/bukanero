@@ -817,6 +817,13 @@ class AppLocalizationsEs extends AppLocalizations {
       'Cuántos canales abre el carrusel a la vez. Cada uno usa una pantalla del plan: por encima de lo que permite el plan, algunos canales pueden quedar sin imagen, y algunos servidores bloquean la cuenta por un tiempo.';
 
   @override
+  String get carouselPreview => 'Vista previa al pasar el ratón';
+
+  @override
+  String get carouselPreviewHint =>
+      'Con el ratón quieto sobre una tarjeta, el canal se reproduce ahí mismo, sin sonido. Usa una de las cargas: con una sola, las fotos esperan mientras suena la vista previa.';
+
+  @override
   String get carouselExpire => 'Las fotos del carrusel desaparecen tras';
 
   @override

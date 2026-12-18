@@ -1,10 +1,8 @@
 import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
-import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
-import 'package:flutter/rendering.dart';
 import 'package:media_kit/media_kit.dart';
 import 'package:media_kit_video/media_kit_video.dart';
 
@@ -27,6 +25,7 @@ import '../domain/sort_mode.dart';
 import '../domain/stream_id.dart';
 import '../domain/version_pref.dart';
 import 'category_picker.dart';
+import 'drag_scroll.dart';
 import 'guide_page.dart';
 import 'item_views.dart';
 import 'perf_monitor.dart';
@@ -464,36 +463,10 @@ class _HomePageState extends State<HomePage> {
     }
   }
 
-  /// O quadro do vídeo na tela, em 640 px de largura (RGBA); null se ainda
-  /// não há imagem (tudo escuro) ou a cópia não está desenhada (tela cheia).
-  Future<(int, int, Uint8List)?> _grabFrame() async {
-    final RenderObject? r = _snapFrame.currentContext?.findRenderObject();
-    if (r is! RenderRepaintBoundary) return null;
-    try {
-      final ui.Image im = await r.toImage(
-        pixelRatio: 640 / _snapFrameSize.width,
-      );
-      final int w = im.width;
-      final int h = im.height;
-      final ByteData? bytes = await im.toByteData();
-      im.dispose();
-      if (bytes == null) return null;
-      // Amostra: pelo menos 5% dos pontos com alguma luz.
-      int lit = 0;
-      int seen = 0;
-      for (int i = 0; i + 3 < bytes.lengthInBytes; i += 4 * 97) {
-        seen++;
-        if (bytes.getUint8(i) + bytes.getUint8(i + 1) + bytes.getUint8(i + 2) >
-            45) {
-          lit++;
-        }
-      }
-      if (lit * 20 < seen) return null;
-      return (w, h, bytes.buffer.asUint8List());
-    } on Object {
-      return null;
-    }
-  }
+  /// O quadro do vídeo na cópia atrás do player; null se ainda não há
+  /// imagem ou a cópia não está desenhada (tela cheia).
+  Future<(int, int, Uint8List)?> _grabFrame() =>
+      grabFrame(_snapFrame, _snapFrameSize.width);
 
   /// Canal escolhido fora da lista (carrossel, guia): rola a lista do ao vivo
   /// até ele. Os cartões têm alturas diferentes e só existem os da tela, por
@@ -539,6 +512,9 @@ class _HomePageState extends State<HomePage> {
   /// Canais que o carrossel abre ao mesmo tempo (1 a 5, padrão 1).
   int _carouselScreens() =>
       int.tryParse(_user?.pref('carousel.screens') ?? '') ?? 1;
+
+  /// Prévia ao passar o mouse nos cartões do carrossel (padrão desligada).
+  bool _carouselPreview() => _user?.pref('carousel.preview') == '1';
 
   /// Plano no servidor da lista (telas e validade), para as Configurações.
   Future<AccountInfo?> _accountInfo() async {
@@ -1260,6 +1236,9 @@ class _HomePageState extends State<HomePage> {
       onOffset: (double o) => _carouselOffset = o,
       expire: Duration(minutes: _carouselExpire()),
       onScreens: (int n) => _user?.setPref('carousel.screens', '$n'),
+      preview: _carouselPreview(),
+      onPreview: (bool on) =>
+          _user?.setPref('carousel.preview', on ? '1' : '0'),
     );
     if (!mounted) return;
     if (c != null) {
@@ -1418,29 +1397,32 @@ class _HomePageState extends State<HomePage> {
         ),
         SizedBox(
           height: 200,
-          child: ListView.separated(
-            scrollDirection: Axis.horizontal,
-            itemCount: recent.length,
-            separatorBuilder: (BuildContext context, int i) =>
-                const SizedBox(width: 8),
-            itemBuilder: (BuildContext context, int i) {
-              final Channel c = recent[i];
-              return SizedBox(
-                width: 116,
-                child: PosterCard(
-                  key: ValueKey<String>('recent:${c.url}'),
-                  channel: c,
-                  selected: c.url == _playingUrl,
-                  hidden: false,
-                  onTap: () => _onPosterTap(c),
-                  onDoubleTap: _section == Section.movies
-                      ? () => _onItemTap(c)
-                      : null,
-                  onToggleHidden: () {},
-                  onRemove: () => _removeRecent(c),
-                ),
-              );
-            },
+          child: DragScroll(
+            builder: (ScrollController scroll) => ListView.separated(
+              controller: scroll,
+              scrollDirection: Axis.horizontal,
+              itemCount: recent.length,
+              separatorBuilder: (BuildContext context, int i) =>
+                  const SizedBox(width: 8),
+              itemBuilder: (BuildContext context, int i) {
+                final Channel c = recent[i];
+                return SizedBox(
+                  width: 116,
+                  child: PosterCard(
+                    key: ValueKey<String>('recent:${c.url}'),
+                    channel: c,
+                    selected: c.url == _playingUrl,
+                    hidden: false,
+                    onTap: () => _onPosterTap(c),
+                    onDoubleTap: _section == Section.movies
+                        ? () => _onItemTap(c)
+                        : null,
+                    onToggleHidden: () {},
+                    onRemove: () => _removeRecent(c),
+                  ),
+                );
+              },
+            ),
           ),
         ),
         const Divider(height: 20),

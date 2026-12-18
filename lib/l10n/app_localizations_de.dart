@@ -821,6 +821,13 @@ class AppLocalizationsDe extends AppLocalizations {
       'Wie viele Sender das Karussell gleichzeitig öffnet. Jeder belegt einen Bildschirm des Tarifs: über das Erlaubte hinaus bleiben manche Sender ohne Bild, und manche Server sperren das Konto für eine Weile.';
 
   @override
+  String get carouselPreview => 'Vorschau beim Darüberfahren';
+
+  @override
+  String get carouselPreviewHint =>
+      'Bleibt die Maus auf einer Karte, läuft der Sender dort ohne Ton. Die Vorschau nutzt eine der Ladungen: bei nur einer warten die Bilder, solange die Vorschau läuft.';
+
+  @override
   String get carouselExpire => 'Karussellbilder verschwinden nach';
 
   @override

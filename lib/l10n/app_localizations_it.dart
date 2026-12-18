@@ -820,6 +820,13 @@ class AppLocalizationsIt extends AppLocalizations {
       'Quanti canali il carosello apre alla volta. Ognuno usa uno schermo del piano: oltre quanto consentito dal piano, alcuni canali possono restare senza immagine e alcuni server bloccano l\'account per un po\'.';
 
   @override
+  String get carouselPreview => 'Anteprima al passaggio del mouse';
+
+  @override
+  String get carouselPreviewHint =>
+      'Con il mouse fermo su una scheda, il canale si riproduce lì, senza audio. Usa uno dei caricamenti: con uno solo, le immagini aspettano durante l\'anteprima.';
+
+  @override
   String get carouselExpire => 'Le foto del carosello spariscono dopo';
 
   @override

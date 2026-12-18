@@ -823,6 +823,13 @@ class AppLocalizationsFr extends AppLocalizations {
       'Combien de chaînes le carrousel ouvre à la fois. Chacune utilise un écran de l\'abonnement : au-delà de ce qu\'il permet, certaines chaînes peuvent rester sans image, et certains serveurs bloquent le compte pendant un moment.';
 
   @override
+  String get carouselPreview => 'Aperçu au survol';
+
+  @override
+  String get carouselPreviewHint =>
+      'Laissez la souris sur une carte et la chaîne se lit sur place, sans le son. L\'aperçu utilise un des chargements : avec un seul, les images attendent pendant l\'aperçu.';
+
+  @override
   String get carouselExpire => 'Les images du carrousel disparaissent après';
 
   @override

@@ -4,6 +4,8 @@ import 'dart:math';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:media_kit/media_kit.dart';
+import 'package:media_kit_video/media_kit_video.dart';
 
 import '../data/epg.dart';
 import '../data/snapshots.dart';
@@ -28,6 +30,8 @@ Future<Channel?> showCarousel(
   ValueChanged<double>? onOffset,
   Duration expire = const Duration(minutes: 30),
   ValueChanged<int>? onScreens,
+  bool preview = false,
+  ValueChanged<bool>? onPreview,
 }) {
   return showDialog<Channel>(
     context: context,
@@ -42,6 +46,8 @@ Future<Channel?> showCarousel(
         onOffset: onOffset,
         expire: expire,
         onScreens: onScreens,
+        preview: preview,
+        onPreview: onPreview,
       ),
     ),
   );
@@ -67,6 +73,8 @@ class _CarouselPage extends StatefulWidget {
     required this.onOffset,
     required this.expire,
     required this.onScreens,
+    required this.preview,
+    required this.onPreview,
   });
 
   final List<Channel> channels;
@@ -83,6 +91,10 @@ class _CarouselPage extends StatefulWidget {
   /// Foto mais velha que isto some do cartão (fica o logo até a nova).
   final Duration expire;
   final ValueChanged<int>? onScreens;
+
+  /// Prévia ao passar o mouse: o cartão parado sob o mouse toca ali mesmo.
+  final bool preview;
+  final ValueChanged<bool>? onPreview;
 
   @override
   State<_CarouselPage> createState() => _CarouselPageState();
@@ -116,6 +128,19 @@ class _CarouselPageState extends State<_CarouselPage> {
   final Map<String, String> _busy = <String, String>{};
   late int _screens = widget.screens.clamp(1, _CarouselPage.maxScreens);
   int _workers = 0;
+  // Fotografando agora: player -> cartão. A prévia usa uma das cargas.
+  final Map<SnapshotPlayer, String> _grabbing = <SnapshotPlayer, String>{};
+  int get _limit => _screens - (_previewing != null ? 1 : 0);
+  late bool _preview = widget.preview;
+  // Prévia: o cartão sob o mouse (espera meio segundo parado) e o que toca.
+  Timer? _hoverTimer;
+  String? _hoverKey;
+  Channel? _previewing;
+  bool _previewShown = false;
+  int _previewToken = 0;
+  Player? _pv;
+  VideoController? _pvc;
+  final GlobalKey _previewFrame = GlobalKey();
   // Botão Atualizar: fotos de antes disto entram na fila como vencidas.
   DateTime? _forcedAt;
   final Set<SnapshotPlayer> _players = <SnapshotPlayer>{};
@@ -160,6 +185,8 @@ class _CarouselPageState extends State<_CarouselPage> {
   void dispose() {
     _closed = true;
     _clock?.cancel();
+    _hoverTimer?.cancel();
+    unawaited(_pv?.dispose());
     widget.onOffset?.call(_offset);
     _scroll.dispose();
     // Fecha as conexões já, mesmo no meio de uma foto: o player principal
@@ -190,12 +217,21 @@ class _CarouselPageState extends State<_CarouselPage> {
   }
 
   Future<void> _grabNext(SnapshotPlayer grabber) async {
+    // Todas as cargas em uso (uma pode ser da prévia): espera a vez.
+    if (_grabbing.length >= _limit) {
+      await Future<void>.delayed(const Duration(milliseconds: 300));
+      return;
+    }
     final Channel? c = nextSnapshot(
       cards: _order,
       visible: _visible,
       takenAt: _queueTakenAt,
       failedUntil: _failedUntil,
-      busy: <String>{..._busy.keys, ..._offAir},
+      busy: <String>{
+        ..._busy.keys,
+        ..._offAir,
+        if (_previewing case final Channel p) snapshotKey(p),
+      },
       now: DateTime.now(),
     );
     if (c == null) {
@@ -204,13 +240,18 @@ class _CarouselPageState extends State<_CarouselPage> {
     }
     final String key = snapshotKey(c);
     setState(() => _busy[key] = c.name);
+    _grabbing[grabber] = key;
     List<Uint8List> img = const <Uint8List>[];
+    bool aborted = false;
     // A última versão que abriu (ou a do player); se não abrir, a seguinte.
     for (final Channel v in _tries(c).take(2)) {
-      final ({List<Uint8List> shots, bool notFound}) r = await grabber.grab(
-        v.url,
-      );
+      final ({List<Uint8List> shots, bool notFound, bool aborted}) r =
+          await grabber.grab(v.url);
       if (_closed) return;
+      if (r.aborted) {
+        aborted = true;
+        break;
+      }
       img = r.shots;
       if (img.isNotEmpty) {
         widget.store.markGood(key, v.url);
@@ -218,7 +259,13 @@ class _CarouselPageState extends State<_CarouselPage> {
       }
       if (r.notFound) widget.store.markDead(v.url);
     }
+    _grabbing.remove(grabber);
     if (_closed) return;
+    if (aborted) {
+      // Deu a vez à prévia: volta para a fila sem contar como falha.
+      setState(() => _busy.remove(key));
+      return;
+    }
     setState(() {
       _busy.remove(key);
       if (_tries(c).isEmpty) _offAir.add(key);
@@ -252,6 +299,126 @@ class _CarouselPageState extends State<_CarouselPage> {
     setState(() => _screens = n);
     widget.onScreens?.call(n);
     _startWorkers();
+  }
+
+  void _setPreview(bool on) {
+    setState(() => _preview = on);
+    widget.onPreview?.call(on);
+    if (!on) {
+      _hoverKey = null;
+      _hoverTimer?.cancel();
+      unawaited(_stopPreview());
+    }
+  }
+
+  /// Mouse entrou ou saiu de um cartão: parado meio segundo, a prévia
+  /// começa; saindo, para.
+  void _hover(Channel c, bool inside) {
+    if (!_preview || _closed) return;
+    final String key = snapshotKey(c);
+    if (inside) {
+      if (_hoverKey == key) return;
+      _hoverKey = key;
+      _hoverTimer?.cancel();
+      _hoverTimer = Timer(const Duration(milliseconds: 500), () {
+        if (_hoverKey == key) unawaited(_startPreview(c));
+      });
+    } else if (_hoverKey == key) {
+      _hoverKey = null;
+      _hoverTimer?.cancel();
+      unawaited(_stopPreview());
+    }
+  }
+
+  Future<void> _startPreview(Channel c) async {
+    if (_closed) return;
+    final int token = ++_previewToken;
+    final String key = snapshotKey(c);
+    setState(() {
+      _previewing = c;
+      _previewShown = false;
+    });
+    // A vez da prévia: com todas as cargas ocupadas, uma foto para.
+    if (_grabbing.length > _limit) _grabbing.keys.first.abort();
+    final Player p = _pv ??= Player();
+    _pvc ??= VideoController(p);
+    await p.setVolume(0);
+    for (final Channel v in _tries(c).take(2)) {
+      if (token != _previewToken || _closed) return;
+      bool failed = false;
+      final StreamSubscription<String> err = p.stream.error.listen(
+        (String _) => failed = true,
+      );
+      try {
+        await p.open(Media(v.url));
+        final DateTime limit = DateTime.now().add(const Duration(seconds: 12));
+        while (token == _previewToken &&
+            !_closed &&
+            !failed &&
+            DateTime.now().isBefore(limit)) {
+          await Future<void>.delayed(const Duration(milliseconds: 100));
+          if ((p.state.width ?? 0) > 0 &&
+              p.state.position >= const Duration(milliseconds: 300)) {
+            break;
+          }
+        }
+      } on Object {
+        failed = true;
+      } finally {
+        await err.cancel();
+      }
+      if (token != _previewToken || _closed) return;
+      if (failed || (p.state.width ?? 0) == 0) continue;
+      setState(() => _previewShown = true);
+      widget.store.markGood(key, v.url);
+      unawaited(_snapPreview(c, token));
+      return;
+    }
+    // Nenhuma versão abriu: o cartão fica como estava.
+    if (token == _previewToken) unawaited(_stopPreview());
+  }
+
+  /// Aproveita a prévia para a foto do cartão (duas, com 1 s entre elas).
+  Future<void> _snapPreview(Channel c, int token) async {
+    final String key = snapshotKey(c);
+    await Future<void>.delayed(const Duration(milliseconds: 700));
+    if (token != _previewToken || _closed) return;
+    final (int, int, Uint8List)? a = await grabFrame(
+      _previewFrame,
+      _CarouselCard.width,
+    );
+    if (a == null) return;
+    await Future<void>.delayed(const Duration(seconds: 1));
+    final (int, int, Uint8List)? b = token == _previewToken && !_closed
+        ? await grabFrame(_previewFrame, _CarouselCard.width)
+        : null;
+    final List<Uint8List> shots = await encodeFrames(<(int, int, Uint8List)>[
+      a,
+      ?b,
+    ]);
+    if (_closed || shots.isEmpty) return;
+    widget.store.save(
+      key,
+      shots.first,
+      second: shots.length > 1 ? shots[1] : null,
+    );
+    setState(() {
+      _failed.remove(key);
+      _failedUntil.remove(key);
+      _version[key] = (_version[key] ?? 0) + 1;
+    });
+  }
+
+  Future<void> _stopPreview() async {
+    _previewToken++;
+    if (_previewing == null) return;
+    if (!_closed) {
+      setState(() {
+        _previewing = null;
+        _previewShown = false;
+      });
+    }
+    await _pv?.stop();
   }
 
   /// Apaga as fotos: os cartões voltam ao logo e a fila recomeça.
@@ -292,6 +459,8 @@ class _CarouselPageState extends State<_CarouselPage> {
 
   Widget _card(Channel c) {
     final String key = snapshotKey(c);
+    final bool previewing =
+        _previewing != null && snapshotKey(_previewing!) == key;
     return _CarouselCard(
       key: ValueKey<String>(key),
       channel: c,
@@ -299,12 +468,24 @@ class _CarouselPageState extends State<_CarouselPage> {
       second: widget.store.hasSecond(key) ? widget.store.secondFor(key) : null,
       takenAt: _shownAt(key),
       version: _version[key] ?? 0,
-      loading: _busy.containsKey(key),
+      loading: _busy.containsKey(key) || (previewing && !_previewShown),
+      preview: previewing && _previewShown ? _pvc : null,
+      previewKey: _previewFrame,
+      onHover: (bool inside) => _hover(c, inside),
       failed: _failed.contains(key) || _offAir.contains(key),
       offAir: _offAir.contains(key),
       programme: widget.nowOn(c),
       onShown: () => _visible.add(key),
-      onHidden: () => _visible.remove(key),
+      onHidden: () {
+        _visible.remove(key);
+        // Rolou para longe com a prévia tocando: para (depois do quadro, o
+        // cartão está saindo da árvore agora).
+        if (_hoverKey == key) {
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (_hoverKey == key) _hover(c, false);
+          });
+        }
+      },
       onTap: () => Navigator.pop(context, c),
     );
   }
@@ -367,6 +548,27 @@ class _CarouselPageState extends State<_CarouselPage> {
         ),
         title: Text(tr.carousel),
         actions: <Widget>[
+          Tooltip(
+            message: tr.carouselPreviewHint,
+            child: InkWell(
+              borderRadius: BorderRadius.circular(8),
+              onTap: () => _setPreview(!_preview),
+              child: Padding(
+                padding: const EdgeInsets.only(right: 8),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: <Widget>[
+                    Checkbox(
+                      value: _preview,
+                      onChanged: (bool? on) => _setPreview(on ?? false),
+                    ),
+                    Text(tr.carouselPreview, style: t.textTheme.bodyMedium),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(width: 16),
           Tooltip(
             message: tr.carouselLoadsHint,
             child: Row(
@@ -433,6 +635,9 @@ class _CarouselCard extends StatefulWidget {
     required this.version,
     required this.second,
     required this.loading,
+    required this.preview,
+    required this.previewKey,
+    required this.onHover,
     required this.failed,
     required this.offAir,
     required this.programme,
@@ -451,6 +656,11 @@ class _CarouselCard extends StatefulWidget {
   final DateTime? takenAt;
   final int version;
   final bool loading;
+
+  /// Tocando a prévia neste cartão (já com imagem); null sem prévia.
+  final VideoController? preview;
+  final GlobalKey previewKey;
+  final ValueChanged<bool> onHover;
   final bool failed;
   final bool offAir;
   final Programme? programme;
@@ -518,6 +728,7 @@ class _CarouselCardState extends State<_CarouselCard> {
       margin: EdgeInsets.zero,
       child: InkWell(
         onTap: widget.onTap,
+        onHover: widget.onHover,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
@@ -556,6 +767,15 @@ class _CarouselCardState extends State<_CarouselCard> {
                           fit: BoxFit.contain,
                           cacheWidth: 160,
                         ),
+                      ),
+                    ),
+                  if (widget.preview case final VideoController v)
+                    RepaintBoundary(
+                      key: widget.previewKey,
+                      child: Video(
+                        controller: v,
+                        controls: null,
+                        fit: BoxFit.cover,
                       ),
                     ),
                   if (at != null || widget.loading || widget.failed)

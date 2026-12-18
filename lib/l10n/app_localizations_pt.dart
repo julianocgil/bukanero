@@ -817,6 +817,13 @@ class AppLocalizationsPt extends AppLocalizations {
       'Quantos canais o carrossel abre de uma vez. Cada um usa uma tela do plano: acima do que o plano permite, alguns canais podem ficar sem imagem, e alguns servidores bloqueiam a conta por um tempo.';
 
   @override
+  String get carouselPreview => 'Prévia ao passar o mouse';
+
+  @override
+  String get carouselPreviewHint =>
+      'Com o mouse parado sobre um cartão, o canal toca ali mesmo, sem som. Usa uma das cargas: com só uma, as fotos esperam enquanto a prévia toca.';
+
+  @override
   String get carouselExpire => 'Fotos do carrossel somem depois de';
 
   @override

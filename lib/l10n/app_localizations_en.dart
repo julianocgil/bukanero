@@ -816,6 +816,13 @@ class AppLocalizationsEn extends AppLocalizations {
       'How many channels the carousel opens at once. Each one uses a screen of your plan: above what the plan allows, some channels may get no picture, and some servers block the account for a while.';
 
   @override
+  String get carouselPreview => 'Preview on hover';
+
+  @override
+  String get carouselPreviewHint =>
+      'Rest the mouse on a card and the channel plays right there, muted. It uses one of the loads: with only one, pictures wait while the preview plays.';
+
+  @override
   String get carouselExpire => 'Carousel pictures disappear after';
 
   @override

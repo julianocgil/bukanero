@@ -1,6 +1,9 @@
 import 'dart:async';
+import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter/widgets.dart';
 import 'package:image/image.dart' as img;
 import 'package:media_kit/media_kit.dart';
 
@@ -10,6 +13,11 @@ class SnapshotPlayer {
   final Player _p = Player();
   bool _ready = false;
   bool _disposed = false;
+  bool _abort = false;
+
+  /// Para a foto em andamento (a vez vai para a prévia do carrossel):
+  /// [grab] devolve sem fotos e com [aborted].
+  void abort() => _abort = true;
 
   Future<void> _setup() async {
     if (_ready) return;
@@ -27,13 +35,14 @@ class SnapshotPlayer {
   /// Duas fotos JPEG do canal em [url], com [gap] entre elas (só uma se a
   /// segunda falhar); sem fotos se não abrir em [timeout]. [notFound]: o
   /// servidor respondeu que o canal não existe (404/410).
-  Future<({List<Uint8List> shots, bool notFound})> grab(
+  Future<({List<Uint8List> shots, bool notFound, bool aborted})> grab(
     String url, {
     Duration timeout = const Duration(seconds: 15),
     Duration gap = const Duration(seconds: 1),
   }) async {
     const List<Uint8List> none = <Uint8List>[];
-    if (_disposed) return (shots: none, notFound: false);
+    _abort = false;
+    if (_disposed) return (shots: none, notFound: false, aborted: false);
     await _setup();
     final DateTime limit = DateTime.now().add(timeout);
     bool failed = false;
@@ -53,7 +62,10 @@ class SnapshotPlayer {
     });
     try {
       await _p.open(Media(url));
-      while (!_disposed && !failed && DateTime.now().isBefore(limit)) {
+      while (!_disposed &&
+          !_abort &&
+          !failed &&
+          DateTime.now().isBefore(limit)) {
         await Future<void>.delayed(const Duration(milliseconds: 100));
         // Foto já no primeiro quadro: o mpv só mostra a partir de um quadro
         // completo (medido: nunca sai cinza), e ele chega em ~2 s.
@@ -63,17 +75,18 @@ class SnapshotPlayer {
         // A segunda, um pouco depois, dá a ideia de movimento no cartão.
         await Future<void>.delayed(gap);
         if (_disposed || failed) {
-          return (shots: <Uint8List>[img], notFound: false);
+          return (shots: <Uint8List>[img], notFound: false, aborted: false);
         }
         final Uint8List? img2 = await _p.screenshot(format: 'image/jpeg');
         return (
           shots: <Uint8List>[img, if (img2 != null && img2.length > 2000) img2],
           notFound: false,
+          aborted: false,
         );
       }
-      return (shots: none, notFound: notFound);
+      return (shots: none, notFound: notFound, aborted: _abort);
     } on Object {
-      return (shots: none, notFound: notFound);
+      return (shots: none, notFound: notFound, aborted: _abort);
     } finally {
       await err.cancel();
       await log.cancel();
@@ -106,3 +119,37 @@ List<Uint8List> _encode(List<(int, int, Uint8List)> frames) => <Uint8List>[
       quality: 85,
     ),
 ];
+
+/// O quadro de um vídeo desenhado dentro de [boundary] (um RepaintBoundary
+/// de largura [width]), em 640 px de largura (RGBA). Com a placa de vídeo
+/// decodificando o mpv não tira foto (medido: volta vazia); a imagem da tela
+/// serve. null se não está desenhado ou ainda está escuro.
+Future<(int, int, Uint8List)?> grabFrame(
+  GlobalKey boundary,
+  double width,
+) async {
+  final RenderObject? r = boundary.currentContext?.findRenderObject();
+  if (r is! RenderRepaintBoundary) return null;
+  try {
+    final ui.Image im = await r.toImage(pixelRatio: 640 / width);
+    final int w = im.width;
+    final int h = im.height;
+    final ByteData? bytes = await im.toByteData();
+    im.dispose();
+    if (bytes == null) return null;
+    // Amostra: pelo menos 5% dos pontos com alguma luz.
+    int lit = 0;
+    int seen = 0;
+    for (int i = 0; i + 3 < bytes.lengthInBytes; i += 4 * 97) {
+      seen++;
+      if (bytes.getUint8(i) + bytes.getUint8(i + 1) + bytes.getUint8(i + 2) >
+          45) {
+        lit++;
+      }
+    }
+    if (lit * 20 < seen) return null;
+    return (w, h, bytes.buffer.asUint8List());
+  } on Object {
+    return null;
+  }
+}
