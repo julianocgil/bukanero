@@ -227,7 +227,7 @@
   "carouselLoads": "Loads at once",
   "carouselLoadsHint": "How many channels the carousel opens at once. Each one uses a screen of your plan: above what the plan allows, some channels may get no picture, and some servers block the account for a while.",
   "carouselPreview": "Preview on hover",
-  "carouselPreviewHint": "Rest the mouse on a card and the channel plays right there, at the player's volume. It uses one of the loads: with only one, pictures wait while the preview plays.",
+  "carouselPreviewHint": "Rest the mouse on a card and the channel plays right there, at the player's volume. It uses one of the loads: with only one, pictures wait while the preview plays. If the server drops the preview, it comes back by itself.",
   "carouselExpire": "Carousel pictures disappear after",
   "carouselExpireMinutes": "{n} min",
   "carouselClear": "Delete all pictures",

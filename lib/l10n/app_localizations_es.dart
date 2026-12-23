@@ -821,7 +821,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get carouselPreviewHint =>
-      'Con el ratón quieto sobre una tarjeta, el canal se reproduce ahí mismo, con el volumen del reproductor. Usa una de las cargas: con una sola, las fotos esperan mientras suena la vista previa.';
+      'Con el ratón quieto sobre una tarjeta, el canal se reproduce ahí mismo, con el volumen del reproductor. Usa una de las cargas: con una sola, las fotos esperan mientras suena la vista previa. Si el servidor la corta, vuelve sola.';
 
   @override
   String get carouselExpire => 'Las fotos del carrusel desaparecen tras';

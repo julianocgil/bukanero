@@ -9,15 +9,25 @@ import 'package:media_kit/media_kit.dart';
 
 /// Player sem tela e sem som que abre um canal, tira uma foto do primeiro
 /// quadro e fecha. Um canal por vez: ocupa uma só conexão no servidor.
+
 class SnapshotPlayer {
   final Player _p = Player();
   bool _ready = false;
   bool _disposed = false;
   bool _abort = false;
+  Completer<void>? _running;
 
   /// Para a foto em andamento (a vez vai para a prévia do carrossel):
-  /// [grab] devolve sem fotos e com [aborted].
-  void abort() => _abort = true;
+  /// [grab] devolve sem fotos e com [aborted]. Termina quando a conexão já
+  /// foi fechada.
+  Future<void> abort() {
+    _abort = true;
+    // Se o mpv não responder, não prende a prévia.
+    return (_running?.future ?? Future<void>.value()).timeout(
+      const Duration(seconds: 3),
+      onTimeout: () {},
+    );
+  }
 
   Future<void> _setup() async {
     if (_ready) return;
@@ -43,6 +53,7 @@ class SnapshotPlayer {
     const List<Uint8List> none = <Uint8List>[];
     _abort = false;
     if (_disposed) return (shots: none, notFound: false, aborted: false);
+    final Completer<void> running = _running = Completer<void>();
     await _setup();
     final DateTime limit = DateTime.now().add(timeout);
     bool failed = false;
@@ -74,7 +85,7 @@ class SnapshotPlayer {
         if (img == null || img.length <= 2000) continue;
         // A segunda, um pouco depois, dá a ideia de movimento no cartão.
         await Future<void>.delayed(gap);
-        if (_disposed || failed) {
+        if (_disposed || _abort || failed) {
           return (shots: <Uint8List>[img], notFound: false, aborted: false);
         }
         final Uint8List? img2 = await _p.screenshot(format: 'image/jpeg');
@@ -91,11 +102,15 @@ class SnapshotPlayer {
       await err.cancel();
       await log.cancel();
       if (!_disposed) await _p.stop();
+      running.complete();
     }
   }
 
+  /// Fecha o player depois da foto em andamento parar: liberar o mpv no
+  /// meio de um comando pode derrubar o app.
   Future<void> dispose() async {
     if (_disposed) return;
+    await abort();
     _disposed = true;
     await _p.dispose();
   }

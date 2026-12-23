@@ -136,7 +136,17 @@ class _CarouselPageState extends State<_CarouselPage> {
   int _workers = 0;
   // Fotografando agora: player -> cartão. A prévia usa uma das cargas.
   final Map<SnapshotPlayer, String> _grabbing = <SnapshotPlayer, String>{};
-  int get _limit => _screens - (_previewing != null ? 1 : 0);
+  // A prévia ocupa uma das cargas desde que começa até a conexão dela
+  // fechar. Alguns servidores derrubam a conexão mais antiga uns 30 s depois
+  // de abrir outra (medido com uma lista real): a prévia reabre sozinha.
+  int _previewHolds = 0;
+  int get _limit => _screens - (_previewHolds > 0 ? 1 : 0);
+  // Duas conexões nunca abrem no mesmo instante: alguns servidores travam
+  // com pedidos colados, mesmo dentro do número de telas.
+  static const Duration _openGap = Duration(milliseconds: 800);
+  // Depois de fechar uma conexão, o servidor leva um pouco para liberá-la.
+  static const Duration _releaseGap = Duration(seconds: 1);
+  DateTime _lastOpen = DateTime(2000);
   late bool _preview = widget.preview;
   // Prévia: o cartão sob o mouse (espera meio segundo parado) e o que toca.
   Timer? _hoverTimer;
@@ -251,6 +261,13 @@ class _CarouselPageState extends State<_CarouselPage> {
     bool aborted = false;
     // A última versão que abriu (ou a do player); se não abrir, a seguinte.
     for (final Channel v in _tries(c).take(2)) {
+      await _spaceOpen();
+      // Enquanto esperava, a prévia pegou a vez.
+      if (_closed) return;
+      if (_grabbing.length > _limit) {
+        aborted = true;
+        break;
+      }
       final ({List<Uint8List> shots, bool notFound, bool aborted}) r =
           await grabber.grab(v.url);
       if (_closed) return;
@@ -307,6 +324,16 @@ class _CarouselPageState extends State<_CarouselPage> {
     _startWorkers();
   }
 
+  /// Espera a vez de abrir uma conexão: [_openGap] depois da anterior.
+  Future<void> _spaceOpen() async {
+    while (true) {
+      final Duration wait = _lastOpen.add(_openGap).difference(DateTime.now());
+      if (wait <= Duration.zero) break;
+      await Future<void>.delayed(wait);
+    }
+    _lastOpen = DateTime.now();
+  }
+
   void _setPreview(bool on) {
     setState(() => _preview = on);
     widget.onPreview?.call(on);
@@ -338,18 +365,27 @@ class _CarouselPageState extends State<_CarouselPage> {
 
   Future<void> _startPreview(Channel c) async {
     if (_closed) return;
+    if (_previewing != null) await _stopPreview();
+    if (_closed) return;
     final int token = ++_previewToken;
     final String key = snapshotKey(c);
+    _previewHolds++;
     setState(() {
       _previewing = c;
       _previewShown = false;
     });
-    // A vez da prévia: com todas as cargas ocupadas, uma foto para.
-    if (_grabbing.length > _limit) _grabbing.keys.first.abort();
+    // Com todas as cargas ocupadas, a foto que começou por último para, e a
+    // prévia só abre depois da conexão dela fechar.
+    if (_grabbing.length > _limit) {
+      await _grabbing.keys.last.abort();
+      await Future<void>.delayed(_releaseGap);
+    }
     final Player p = _pv ??= Player();
     _pvc ??= VideoController(p);
     await p.setVolume(widget.volume);
     for (final Channel v in _tries(c).take(2)) {
+      if (token != _previewToken || _closed) return;
+      await _spaceOpen();
       if (token != _previewToken || _closed) return;
       bool failed = false;
       final StreamSubscription<String> err = p.stream.error.listen(
@@ -378,10 +414,32 @@ class _CarouselPageState extends State<_CarouselPage> {
       setState(() => _previewShown = true);
       widget.store.markGood(key, v.url);
       unawaited(_snapPreview(c, token));
+      unawaited(_watchPreview(p, v.url, token));
       return;
     }
     // Nenhuma versão abriu: o cartão fica como estava.
     if (token == _previewToken) unawaited(_stopPreview());
+  }
+
+  /// Prévia parada (o servidor derrubou a conexão): reabre o canal, quantas
+  /// vezes precisar, enquanto o mouse estiver no cartão.
+  Future<void> _watchPreview(Player p, String url, int token) async {
+    Duration last = p.state.position;
+    int still = 0;
+    while (token == _previewToken && !_closed) {
+      await Future<void>.delayed(const Duration(milliseconds: 500));
+      if (token != _previewToken || _closed) return;
+      final Duration now = p.state.position;
+      still = now > last ? 0 : still + 1;
+      last = now;
+      // 2 s parada; depois de reabrir, espera até 10 s pela imagem.
+      if (still < (last == Duration.zero ? 20 : 4)) continue;
+      still = 0;
+      await _spaceOpen();
+      if (token != _previewToken || _closed) return;
+      await p.open(Media(url));
+      last = Duration.zero;
+    }
   }
 
   /// Aproveita a prévia para a foto do cartão (duas, com 1 s entre elas).
@@ -425,6 +483,9 @@ class _CarouselPageState extends State<_CarouselPage> {
       });
     }
     await _pv?.stop();
+    // As fotos só voltam a usar esta carga depois do servidor liberá-la.
+    await Future<void>.delayed(_releaseGap);
+    _previewHolds--;
   }
 
   /// Apaga as fotos: os cartões voltam ao logo e a fila recomeça.

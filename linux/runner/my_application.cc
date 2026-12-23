@@ -7,8 +7,6 @@
 
 #include <unistd.h>
 
-#include <chrono>
-#include <thread>
 
 #include "flutter/generated_plugin_registrant.h"
 
@@ -25,17 +23,17 @@ static void first_frame_cb(MyApplication* self, FlView* view) {
 }
 
 // Fechar a janela com vídeo tocando: o encerramento do libmpv pode travar
-// ou derrubar o app (e o sistema mostra "não responde" ou erro). A janela
-// some na hora; se o encerramento normal não terminar em 2 s, o processo sai
-// direto. Os dados já estão gravados (o SQLite grava a cada alteração).
+// ou derrubar o app (e o sistema mostra "não responde" ou erro).
 static gboolean delete_event_cb(GtkWidget* window, GdkEvent* event,
                                 gpointer data) {
+  // Sai na hora: desmontar o motor do Flutter com vários players do mpv
+  // ainda abrindo canais (carrossel, prévia) pode travar ou dar erro. Nada
+  // fica por gravar: o SQLite grava na hora e as fotos vão por arquivo
+  // temporário + rename.
   gtk_widget_hide(window);
-  std::thread([] {
-    std::this_thread::sleep_for(std::chrono::seconds(2));
-    _exit(0);
-  }).detach();
-  return FALSE;
+  gdk_display_flush(gtk_widget_get_display(window));
+  _exit(0);
+  return TRUE;
 }
 
 // Implements GApplication::activate.

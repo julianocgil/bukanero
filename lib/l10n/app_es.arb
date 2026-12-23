@@ -227,7 +227,7 @@
   "carouselLoads": "Cargas a la vez",
   "carouselLoadsHint": "Cuántos canales abre el carrusel a la vez. Cada uno usa una pantalla del plan: por encima de lo que permite el plan, algunos canales pueden quedar sin imagen, y algunos servidores bloquean la cuenta por un tiempo.",
   "carouselPreview": "Vista previa al pasar el ratón",
-  "carouselPreviewHint": "Con el ratón quieto sobre una tarjeta, el canal se reproduce ahí mismo, con el volumen del reproductor. Usa una de las cargas: con una sola, las fotos esperan mientras suena la vista previa.",
+  "carouselPreviewHint": "Con el ratón quieto sobre una tarjeta, el canal se reproduce ahí mismo, con el volumen del reproductor. Usa una de las cargas: con una sola, las fotos esperan mientras suena la vista previa. Si el servidor la corta, vuelve sola.",
   "carouselExpire": "Las fotos del carrusel desaparecen tras",
   "carouselExpireMinutes": "{n} min",
   "carouselClear": "Borrar todas las imágenes",

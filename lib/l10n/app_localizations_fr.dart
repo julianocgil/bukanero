@@ -827,7 +827,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get carouselPreviewHint =>
-      'Laissez la souris sur une carte et la chaîne se lit sur place, au volume du lecteur. L\'aperçu utilise un des chargements : avec un seul, les images attendent pendant l\'aperçu.';
+      'Laissez la souris sur une carte et la chaîne se lit sur place, au volume du lecteur. L\'aperçu utilise un des chargements : avec un seul, les images attendent pendant l\'aperçu. Si le serveur coupe l\'aperçu, il revient tout seul.';
 
   @override
   String get carouselExpire => 'Les images du carrousel disparaissent après';
