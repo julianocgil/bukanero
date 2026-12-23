@@ -821,7 +821,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get carouselPreviewHint =>
-      'Com o mouse parado sobre um cartão, o canal toca ali mesmo, sem som. Usa uma das cargas: com só uma, as fotos esperam enquanto a prévia toca.';
+      'Com o mouse parado sobre um cartão, o canal toca ali mesmo, no volume do player. Usa uma das cargas: com só uma, as fotos esperam enquanto a prévia toca.';
 
   @override
   String get carouselExpire => 'Fotos do carrossel somem depois de';

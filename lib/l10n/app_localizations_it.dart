@@ -824,7 +824,7 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get carouselPreviewHint =>
-      'Con il mouse fermo su una scheda, il canale si riproduce lì, senza audio. Usa uno dei caricamenti: con uno solo, le immagini aspettano durante l\'anteprima.';
+      'Con il mouse fermo su una scheda, il canale si riproduce lì, al volume del lettore. Usa uno dei caricamenti: con uno solo, le immagini aspettano durante l\'anteprima.';
 
   @override
   String get carouselExpire => 'Le foto del carosello spariscono dopo';

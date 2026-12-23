@@ -1471,7 +1471,7 @@ abstract class AppLocalizations {
   /// No description provided for @carouselPreviewHint.
   ///
   /// In pt, this message translates to:
-  /// **'Com o mouse parado sobre um cartão, o canal toca ali mesmo, sem som. Usa uma das cargas: com só uma, as fotos esperam enquanto a prévia toca.'**
+  /// **'Com o mouse parado sobre um cartão, o canal toca ali mesmo, no volume do player. Usa uma das cargas: com só uma, as fotos esperam enquanto a prévia toca.'**
   String get carouselPreviewHint;
 
   /// No description provided for @carouselExpire.

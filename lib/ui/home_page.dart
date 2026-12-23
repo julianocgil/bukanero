@@ -1237,6 +1237,7 @@ class _HomePageState extends State<HomePage> {
       expire: Duration(minutes: _carouselExpire()),
       onScreens: (int n) => _user?.setPref('carousel.screens', '$n'),
       preview: _carouselPreview(),
+      volume: _player.state.volume,
       onPreview: (bool on) =>
           _user?.setPref('carousel.preview', on ? '1' : '0'),
     );

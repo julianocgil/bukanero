@@ -825,7 +825,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get carouselPreviewHint =>
-      'Bleibt die Maus auf einer Karte, läuft der Sender dort ohne Ton. Die Vorschau nutzt eine der Ladungen: bei nur einer warten die Bilder, solange die Vorschau läuft.';
+      'Bleibt die Maus auf einer Karte, läuft der Sender dort in der Lautstärke des Players. Die Vorschau nutzt eine der Ladungen: bei nur einer warten die Bilder, solange die Vorschau läuft.';
 
   @override
   String get carouselExpire => 'Karussellbilder verschwinden nach';

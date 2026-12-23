@@ -820,7 +820,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get carouselPreviewHint =>
-      'Rest the mouse on a card and the channel plays right there, muted. It uses one of the loads: with only one, pictures wait while the preview plays.';
+      'Rest the mouse on a card and the channel plays right there, at the player\'s volume. It uses one of the loads: with only one, pictures wait while the preview plays.';
 
   @override
   String get carouselExpire => 'Carousel pictures disappear after';

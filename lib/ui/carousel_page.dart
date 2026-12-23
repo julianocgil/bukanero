@@ -32,6 +32,7 @@ Future<Channel?> showCarousel(
   ValueChanged<int>? onScreens,
   bool preview = false,
   ValueChanged<bool>? onPreview,
+  double volume = 100,
 }) {
   return showDialog<Channel>(
     context: context,
@@ -48,6 +49,7 @@ Future<Channel?> showCarousel(
         onScreens: onScreens,
         preview: preview,
         onPreview: onPreview,
+        volume: volume,
       ),
     ),
   );
@@ -75,6 +77,7 @@ class _CarouselPage extends StatefulWidget {
     required this.onScreens,
     required this.preview,
     required this.onPreview,
+    required this.volume,
   });
 
   final List<Channel> channels;
@@ -95,6 +98,9 @@ class _CarouselPage extends StatefulWidget {
   /// Prévia ao passar o mouse: o cartão parado sob o mouse toca ali mesmo.
   final bool preview;
   final ValueChanged<bool>? onPreview;
+
+  /// Volume da prévia: o mesmo do player principal (0 a 100).
+  final double volume;
 
   @override
   State<_CarouselPage> createState() => _CarouselPageState();
@@ -342,7 +348,7 @@ class _CarouselPageState extends State<_CarouselPage> {
     if (_grabbing.length > _limit) _grabbing.keys.first.abort();
     final Player p = _pv ??= Player();
     _pvc ??= VideoController(p);
-    await p.setVolume(0);
+    await p.setVolume(widget.volume);
     for (final Channel v in _tries(c).take(2)) {
       if (token != _previewToken || _closed) return;
       bool failed = false;
