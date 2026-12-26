@@ -231,5 +231,22 @@
   "carouselExpire": "Carousel pictures disappear after",
   "carouselExpireMinutes": "{n} min",
   "carouselClear": "Delete all pictures",
-  "carouselOffAir": "Off air"
+  "carouselOffAir": "Off air",
+  "surprise": "Surprise me",
+  "surpriseOn": "Surprise me: plays random clips while you choose",
+  "surpriseOff": "Stop Surprise me (and don't start it when the app opens)",
+  "surpriseKeep": "Keep watching this",
+  "watchFromStart": "Watch from the beginning",
+  "surpriseNext": "Next",
+  "surpriseCategories": "Choose the Surprise me categories",
+  "surpriseAskTitle": "What do you like most?",
+  "surpriseAskText": "While you haven't picked anything, Surprise me plays a minute of something random from these categories. Hidden ones and sexual content are never included.",
+  "surpriseAny": "Anything goes",
+  "surpriseStart": "Done",
+  "surpriseIdle": "Surprise me stopped: 15 minutes with no activity.",
+  "surpriseNothing": "Surprise me: nothing to pick from in the chosen categories.",
+  "surpriseFailing": "Surprise me stopped: several in a row did not open.",
+  "resumedAt": "Resumed at {time}",
+  "surpriseAll": "All",
+  "surpriseChannels": "Channels"
 }

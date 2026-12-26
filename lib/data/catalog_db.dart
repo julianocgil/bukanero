@@ -309,6 +309,24 @@ class CatalogDb {
     return out;
   }
 
+  /// [n] itens sorteados de uma categoria (para o "Me surpreenda").
+  List<Channel> randomItems(Section s, String group, int n) => <Channel>[
+    for (final Row r in _db.select(
+      'SELECT id, name, url, logo, tvg_id FROM items WHERE id IN ('
+      'SELECT id FROM items WHERE section = ? AND grp = ? '
+      'ORDER BY RANDOM() LIMIT ?) ORDER BY RANDOM()',
+      <Object?>[s.index, group, n],
+    ))
+      Channel(
+        name: r['name'] as String,
+        url: r['url'] as String,
+        group: group,
+        logo: r['logo'] as String?,
+        tvgId: r['tvg_id'] as String?,
+        itemId: r['id'] as int,
+      ),
+  ];
+
   /// Itens pelo id (para completar um cartão agrupado com as versões que
   /// estão em outras categorias).
   Map<int, Channel> itemsByIds(Iterable<int> ids) {

@@ -1497,6 +1497,108 @@ abstract class AppLocalizations {
   /// In pt, this message translates to:
   /// **'Fora do ar'**
   String get carouselOffAir;
+
+  /// No description provided for @surprise.
+  ///
+  /// In pt, this message translates to:
+  /// **'Me surpreenda'**
+  String get surprise;
+
+  /// No description provided for @surpriseOn.
+  ///
+  /// In pt, this message translates to:
+  /// **'Me surpreenda: toca trechos sorteados enquanto você escolhe'**
+  String get surpriseOn;
+
+  /// No description provided for @surpriseOff.
+  ///
+  /// In pt, this message translates to:
+  /// **'Parar o Me surpreenda (e não começar sozinho ao abrir)'**
+  String get surpriseOff;
+
+  /// No description provided for @surpriseKeep.
+  ///
+  /// In pt, this message translates to:
+  /// **'Continuar assistindo isso'**
+  String get surpriseKeep;
+
+  /// No description provided for @watchFromStart.
+  ///
+  /// In pt, this message translates to:
+  /// **'Assistir desde o início'**
+  String get watchFromStart;
+
+  /// No description provided for @surpriseNext.
+  ///
+  /// In pt, this message translates to:
+  /// **'Próximo'**
+  String get surpriseNext;
+
+  /// No description provided for @surpriseCategories.
+  ///
+  /// In pt, this message translates to:
+  /// **'Escolher as categorias do Me surpreenda'**
+  String get surpriseCategories;
+
+  /// No description provided for @surpriseAskTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Do que você mais gosta?'**
+  String get surpriseAskTitle;
+
+  /// No description provided for @surpriseAskText.
+  ///
+  /// In pt, this message translates to:
+  /// **'Enquanto você não escolhe nada, o Me surpreenda toca um minuto de algo sorteado destas categorias. As ocultas e as de conteúdo sexual nunca entram.'**
+  String get surpriseAskText;
+
+  /// No description provided for @surpriseAny.
+  ///
+  /// In pt, this message translates to:
+  /// **'Vale tudo'**
+  String get surpriseAny;
+
+  /// No description provided for @surpriseStart.
+  ///
+  /// In pt, this message translates to:
+  /// **'Pronto'**
+  String get surpriseStart;
+
+  /// No description provided for @surpriseIdle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Me surpreenda parou: 15 minutos sem ninguém mexer.'**
+  String get surpriseIdle;
+
+  /// No description provided for @surpriseNothing.
+  ///
+  /// In pt, this message translates to:
+  /// **'Me surpreenda: nada para sortear nas categorias escolhidas.'**
+  String get surpriseNothing;
+
+  /// No description provided for @surpriseFailing.
+  ///
+  /// In pt, this message translates to:
+  /// **'Me surpreenda parou: vários seguidos não abriram.'**
+  String get surpriseFailing;
+
+  /// No description provided for @resumedAt.
+  ///
+  /// In pt, this message translates to:
+  /// **'Retomado em {time}'**
+  String resumedAt(String time);
+
+  /// No description provided for @surpriseAll.
+  ///
+  /// In pt, this message translates to:
+  /// **'Tudo'**
+  String get surpriseAll;
+
+  /// No description provided for @surpriseChannels.
+  ///
+  /// In pt, this message translates to:
+  /// **'Canais'**
+  String get surpriseChannels;
 }
 
 class _AppLocalizationsDelegate

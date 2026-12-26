@@ -231,5 +231,22 @@
   "carouselExpire": "Karussellbilder verschwinden nach",
   "carouselExpireMinutes": "{n} Min.",
   "carouselClear": "Alle Bilder löschen",
-  "carouselOffAir": "Nicht verfügbar"
+  "carouselOffAir": "Nicht verfügbar",
+  "surprise": "Überrasch mich",
+  "surpriseOn": "Überrasch mich: spielt zufällige Ausschnitte, während du auswählst",
+  "surpriseOff": "Überrasch mich beenden (und beim Öffnen nicht mehr starten)",
+  "surpriseKeep": "Das weiterschauen",
+  "watchFromStart": "Von Anfang an ansehen",
+  "surpriseNext": "Weiter",
+  "surpriseCategories": "Kategorien für Überrasch mich auswählen",
+  "surpriseAskTitle": "Was magst du am liebsten?",
+  "surpriseAskText": "Solange du nichts auswählst, spielt Überrasch mich eine Minute von etwas Zufälligem aus diesen Kategorien. Ausgeblendete und sexuelle Inhalte kommen nie vor.",
+  "surpriseAny": "Egal was",
+  "surpriseStart": "Fertig",
+  "surpriseIdle": "Überrasch mich beendet: 15 Minuten keine Aktivität.",
+  "surpriseNothing": "Überrasch mich: In den gewählten Kategorien gibt es nichts zum Auslosen.",
+  "surpriseFailing": "Überrasch mich beendet: Mehrere hintereinander ließen sich nicht öffnen.",
+  "resumedAt": "Fortgesetzt bei {time}",
+  "surpriseAll": "Alles",
+  "surpriseChannels": "Sender"
 }

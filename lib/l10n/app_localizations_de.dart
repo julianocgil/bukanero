@@ -840,4 +840,63 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get carouselOffAir => 'Nicht verfügbar';
+
+  @override
+  String get surprise => 'Überrasch mich';
+
+  @override
+  String get surpriseOn =>
+      'Überrasch mich: spielt zufällige Ausschnitte, während du auswählst';
+
+  @override
+  String get surpriseOff =>
+      'Überrasch mich beenden (und beim Öffnen nicht mehr starten)';
+
+  @override
+  String get surpriseKeep => 'Das weiterschauen';
+
+  @override
+  String get watchFromStart => 'Von Anfang an ansehen';
+
+  @override
+  String get surpriseNext => 'Weiter';
+
+  @override
+  String get surpriseCategories => 'Kategorien für Überrasch mich auswählen';
+
+  @override
+  String get surpriseAskTitle => 'Was magst du am liebsten?';
+
+  @override
+  String get surpriseAskText =>
+      'Solange du nichts auswählst, spielt Überrasch mich eine Minute von etwas Zufälligem aus diesen Kategorien. Ausgeblendete und sexuelle Inhalte kommen nie vor.';
+
+  @override
+  String get surpriseAny => 'Egal was';
+
+  @override
+  String get surpriseStart => 'Fertig';
+
+  @override
+  String get surpriseIdle =>
+      'Überrasch mich beendet: 15 Minuten keine Aktivität.';
+
+  @override
+  String get surpriseNothing =>
+      'Überrasch mich: In den gewählten Kategorien gibt es nichts zum Auslosen.';
+
+  @override
+  String get surpriseFailing =>
+      'Überrasch mich beendet: Mehrere hintereinander ließen sich nicht öffnen.';
+
+  @override
+  String resumedAt(String time) {
+    return 'Fortgesetzt bei $time';
+  }
+
+  @override
+  String get surpriseAll => 'Alles';
+
+  @override
+  String get surpriseChannels => 'Sender';
 }

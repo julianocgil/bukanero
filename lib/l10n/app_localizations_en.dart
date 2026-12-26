@@ -835,4 +835,62 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get carouselOffAir => 'Off air';
+
+  @override
+  String get surprise => 'Surprise me';
+
+  @override
+  String get surpriseOn => 'Surprise me: plays random clips while you choose';
+
+  @override
+  String get surpriseOff =>
+      'Stop Surprise me (and don\'t start it when the app opens)';
+
+  @override
+  String get surpriseKeep => 'Keep watching this';
+
+  @override
+  String get watchFromStart => 'Watch from the beginning';
+
+  @override
+  String get surpriseNext => 'Next';
+
+  @override
+  String get surpriseCategories => 'Choose the Surprise me categories';
+
+  @override
+  String get surpriseAskTitle => 'What do you like most?';
+
+  @override
+  String get surpriseAskText =>
+      'While you haven\'t picked anything, Surprise me plays a minute of something random from these categories. Hidden ones and sexual content are never included.';
+
+  @override
+  String get surpriseAny => 'Anything goes';
+
+  @override
+  String get surpriseStart => 'Done';
+
+  @override
+  String get surpriseIdle =>
+      'Surprise me stopped: 15 minutes with no activity.';
+
+  @override
+  String get surpriseNothing =>
+      'Surprise me: nothing to pick from in the chosen categories.';
+
+  @override
+  String get surpriseFailing =>
+      'Surprise me stopped: several in a row did not open.';
+
+  @override
+  String resumedAt(String time) {
+    return 'Resumed at $time';
+  }
+
+  @override
+  String get surpriseAll => 'All';
+
+  @override
+  String get surpriseChannels => 'Channels';
 }

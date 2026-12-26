@@ -842,4 +842,63 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get carouselOffAir => 'Hors service';
+
+  @override
+  String get surprise => 'Surprends-moi';
+
+  @override
+  String get surpriseOn =>
+      'Surprends-moi : lit des extraits au hasard pendant que vous choisissez';
+
+  @override
+  String get surpriseOff =>
+      'Arrêter Surprends-moi (et ne plus le lancer à l\'ouverture)';
+
+  @override
+  String get surpriseKeep => 'Continuer à regarder';
+
+  @override
+  String get watchFromStart => 'Regarder depuis le début';
+
+  @override
+  String get surpriseNext => 'Suivant';
+
+  @override
+  String get surpriseCategories => 'Choisir les catégories de Surprends-moi';
+
+  @override
+  String get surpriseAskTitle => 'Qu\'aimez-vous le plus ?';
+
+  @override
+  String get surpriseAskText =>
+      'Tant que vous n\'avez rien choisi, Surprends-moi lit une minute de quelque chose au hasard dans ces catégories. Les catégories masquées et le contenu sexuel n\'y figurent jamais.';
+
+  @override
+  String get surpriseAny => 'Peu importe';
+
+  @override
+  String get surpriseStart => 'Terminé';
+
+  @override
+  String get surpriseIdle =>
+      'Surprends-moi s\'est arrêté : 15 minutes sans activité.';
+
+  @override
+  String get surpriseNothing =>
+      'Surprends-moi : rien à tirer au sort dans les catégories choisies.';
+
+  @override
+  String get surpriseFailing =>
+      'Surprends-moi s\'est arrêté : plusieurs d\'affilée ne se sont pas ouverts.';
+
+  @override
+  String resumedAt(String time) {
+    return 'Repris à $time';
+  }
+
+  @override
+  String get surpriseAll => 'Tout';
+
+  @override
+  String get surpriseChannels => 'Chaînes';
 }

@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:media_kit/media_kit.dart';
 import 'package:media_kit_video/media_kit_video.dart';
@@ -16,6 +17,7 @@ import '../data/metadata.dart';
 import '../data/profile_store.dart';
 import '../data/series_db.dart';
 import '../data/series_info.dart';
+import '../data/surprise.dart';
 import '../data/user_data.dart';
 import '../domain/channel.dart';
 import '../domain/profile.dart';
@@ -34,6 +36,9 @@ import 'player_view.dart';
 import 'review_groups.dart';
 import 'section_switch.dart';
 import 'settings_dialog.dart';
+import 'surprise_bar.dart';
+import 'surprise_dialog.dart';
+import 'surprise_player.dart';
 import 'video_health.dart';
 import 'profile_dialog.dart';
 import 'series_dialog.dart';
@@ -155,6 +160,25 @@ class _HomePageState extends State<HomePage> {
   bool _autoFsOn = false;
   Timer? _autoFsTimer;
   static const Duration _idleForFullscreen = Duration(minutes: 2);
+  // "Me surpreenda": trechos sorteados enquanto nada foi escolhido.
+  late final SurprisePlayer _surprise = SurprisePlayer(
+    player: _player,
+    draw: () => _surpriseSource()?.draw(_surprise.only.value),
+    lastActivity: () => _lastInput,
+    onEnd: _onSurpriseEnd,
+  );
+  SurpriseSource? _surpriseSrc;
+  // Volume de antes do "sem som" do sorteio, para devolver na escolha.
+  double? _surpriseVolume;
+  DateTime _lastInput = DateTime.now();
+  // Filme ou episódio tocando: os endereços (o dele e o do cartão) em que
+  // fica guardado onde parou, e desde quando.
+  Set<String>? _vod;
+  DateTime _vodSince = DateTime.now();
+  Timer? _vodTimer;
+  // Aviso "Retomado em 43:10", por alguns segundos.
+  Duration? _resumedAt;
+  Timer? _resumedTimer;
   // Filme aberto no painel de detalhes (no lugar da grade).
   Channel? _detail;
   // Série aberta no painel (no lugar da grade).
@@ -535,12 +559,15 @@ class _HomePageState extends State<HomePage> {
   void initState() {
     super.initState();
     _health; // começa a medir já
+    GestureBinding.instance.pointerRouter.addGlobalRoute(_onPointer);
+    _vodTimer = Timer.periodic(const Duration(seconds: 10), (_) => _saveVod());
     _autoFsTimer = Timer.periodic(
       const Duration(seconds: 5),
       (_) => _checkAutoFullscreen(),
     );
     _completedSub = _player.stream.completed.listen((bool done) {
-      if (!done) return;
+      if (!done || _surprise.active) return;
+      _saveVod();
       // Canal ao vivo não "acaba": o servidor derrubou a transmissão.
       if (_live != null) {
         unawaited(_recoverLive());
@@ -583,6 +610,11 @@ class _HomePageState extends State<HomePage> {
     _autoFsTimer?.cancel();
     _stallTimer?.cancel();
     _nextTimer?.cancel();
+    _saveVod();
+    _vodTimer?.cancel();
+    _resumedTimer?.cancel();
+    GestureBinding.instance.pointerRouter.removeGlobalRoute(_onPointer);
+    _surprise.dispose();
     _health.dispose();
     _searchCtl.dispose();
     _liveScroll.dispose();
@@ -594,6 +626,7 @@ class _HomePageState extends State<HomePage> {
   }
 
   void _closeData() {
+    _surpriseSrc = null;
     _db?.close();
     _db = null;
     _user?.close();
@@ -613,7 +646,8 @@ class _HomePageState extends State<HomePage> {
 
   /// Com vídeo tocando, guarda [job] para quando ele parar.
   bool _deferWhilePlaying(VoidCallback job) {
-    if (!VideoPriority.videoActive) return false;
+    // O sorteio não acaba nunca: esperar por ele deixaria guia e notas velhos.
+    if (!VideoPriority.videoActive || _surprise.active) return false;
     _deferred.add(job);
     return true;
   }
@@ -630,6 +664,9 @@ class _HomePageState extends State<HomePage> {
 
   void _apply(Profile p, {required bool refresh}) {
     _gen++;
+    _saveVod();
+    _vod = null;
+    _endSurprise();
     _forgetSnapshots();
     _deferred.clear();
     saveLastProfileId(p.id);
@@ -651,6 +688,7 @@ class _HomePageState extends State<HomePage> {
   }
 
   Future<CatalogDb> _prepare(Profile p, {required bool refresh}) async {
+    final int gen = _gen;
     final String src = p.url.trim();
     final bool remote = src.startsWith('http://') || src.startsWith('https://');
     String m3u = src;
@@ -690,6 +728,7 @@ class _HomePageState extends State<HomePage> {
     _epg = EpgDb.tryOpen(epgDbPath(p));
     unawaited(Future<void>.microtask(() => _refreshEpg()));
     unawaited(Future<void>.microtask(_maybeAutoRefresh));
+    WidgetsBinding.instance.addPostFrameCallback((_) => _autoSurprise(gen));
     return db;
   }
 
@@ -721,7 +760,7 @@ class _HomePageState extends State<HomePage> {
     final Profile? p = _profile;
     if (!mounted || p == null || _db == null || _listBusy) return;
     // Com vídeo tocando, espera: o timer e o fim do vídeo chamam de novo.
-    if (VideoPriority.videoActive) return;
+    if (VideoPriority.videoActive && !_surprise.active) return;
     final String src = p.url.trim();
     if (!(src.startsWith('http://') || src.startsWith('https://'))) return;
     final DateTime now = DateTime.now();
@@ -797,6 +836,7 @@ class _HomePageState extends State<HomePage> {
     db.attachMeta(metaPath);
     series.attachMeta(metaPath);
     setState(() {
+      _surpriseSrc = null;
       _db?.close();
       _series?.close();
       _db = db;
@@ -1111,6 +1151,8 @@ class _HomePageState extends State<HomePage> {
       _autoFsOff = true;
       return;
     }
+    // No sorteio não: a ideia é escolher algo na lista enquanto isso.
+    if (_surprise.active) return;
     if (full || _autoFsOff || !_player.state.playing) return;
     if (DateTime.now().difference(_lastMouse) < _idleForFullscreen) return;
     _autoFsOn = true;
@@ -1217,8 +1259,13 @@ class _HomePageState extends State<HomePage> {
     final String? url = (pl.medias.isEmpty || pl.index >= pl.medias.length)
         ? null
         : pl.medias[pl.index].uri;
-    final bool wasPlaying = _player.state.playing;
+    final bool surprise = _surprise.active;
+    final bool wasPlaying = _player.state.playing && !surprise;
     final Duration pos = _player.state.position;
+    _saveVod();
+    final Set<String>? vod = _vod;
+    _vod = null;
+    _surprise.stop();
     _playToken++;
     _watchLive(null);
     await _player.stop();
@@ -1237,7 +1284,10 @@ class _HomePageState extends State<HomePage> {
       expire: Duration(minutes: _carouselExpire()),
       onScreens: (int n) => _user?.setPref('carousel.screens', '$n'),
       preview: _carouselPreview(),
-      volume: _player.state.volume,
+      // Sem som só no sorteio: a prévia toca no volume de antes.
+      volume: _player.state.volume == 0
+          ? (_surpriseVolume ?? 0)
+          : _player.state.volume,
       onPreview: (bool on) =>
           _user?.setPref('carousel.preview', on ? '1' : '0'),
     );
@@ -1256,8 +1306,12 @@ class _HomePageState extends State<HomePage> {
         tried: live.tried,
       );
       if (token == _playToken) unawaited(_player.open(Media(live.url)));
+    } else if (surprise) {
+      unawaited(_startSurprise());
     } else if (wasPlaying && url != null) {
       // Filme ou episódio: volta no mesmo ponto.
+      _vod = vod;
+      _vodSince = DateTime.now();
       await _player.open(Media(url));
       if (pos > Duration.zero) {
         await _player.stream.duration
@@ -1432,6 +1486,7 @@ class _HomePageState extends State<HomePage> {
   }
 
   void _play(Channel c, {bool episode = false}) {
+    _endSurprise();
     _cancelNext();
     _newVideo();
     // Tocar outra coisa sai do modo "episódio de série".
@@ -1456,9 +1511,252 @@ class _HomePageState extends State<HomePage> {
           }
         }),
       );
+      _forgetVod();
+      _player.open(Media(c.url));
+      return;
     }
-    _player.open(Media(c.url));
+    _openVod(c.url, <String>{c.url});
   }
+
+  // ---- retomar de onde parou ----------------------------------------------
+
+  /// Abre filme ou episódio, do ponto em que parou se já foi visto. [keys]:
+  /// os endereços do cartão (as versões do mesmo filme retomam juntas).
+  Future<void> _openVod(String url, Set<String> keys, {String? card}) {
+    _forgetVod();
+    final Duration? at = _user?.position(keys);
+    _vod = <String>{url, ?card};
+    _vodSince = DateTime.now();
+    if (at != null) {
+      setState(() => _resumedAt = at);
+      _resumedTimer = Timer(const Duration(seconds: 20), _hideResumed);
+    }
+    return _player.open(Media(url, start: at ?? Duration.zero));
+  }
+
+  /// Guarda o ponto do vídeo que sai e para de acompanhá-lo.
+  void _forgetVod() {
+    _saveVod();
+    _vod = null;
+    _hideResumed();
+  }
+
+  void _hideResumed() {
+    _resumedTimer?.cancel();
+    _resumedTimer = null;
+    if (_resumedAt != null && mounted) setState(() => _resumedAt = null);
+  }
+
+  void _saveVod() {
+    final Set<String>? keys = _vod;
+    // Recém-aberto: a posição do player ainda pode ser a do vídeo anterior.
+    if (keys == null ||
+        DateTime.now().difference(_vodSince) < const Duration(seconds: 8)) {
+      return;
+    }
+    _user?.savePosition(keys, _player.state.position, _player.state.duration);
+  }
+
+  void _restartVod() {
+    _hideResumed();
+    final Set<String>? keys = _vod;
+    if (keys != null) _user?.clearPosition(keys);
+    unawaited(_player.seek(Duration.zero));
+  }
+
+  Widget _resumedCard(Duration at) {
+    String two(int n) => n.toString().padLeft(2, '0');
+    final String mmss = '${two(at.inMinutes % 60)}:${two(at.inSeconds % 60)}';
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(14, 8, 8, 8),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            Text(tr.resumedAt(at.inHours > 0 ? '${at.inHours}:$mmss' : mmss)),
+            const SizedBox(width: 12),
+            FilledButton.tonalIcon(
+              icon: const Icon(Icons.replay),
+              label: Text(tr.watchFromStart),
+              onPressed: _restartVod,
+            ),
+            IconButton(
+              tooltip: tr.close,
+              icon: const Icon(Icons.close),
+              onPressed: _hideResumed,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  // ---- me surpreenda ------------------------------------------------------
+
+  void _onPointer(PointerEvent _) => _lastInput = DateTime.now();
+
+  SurpriseSource? _surpriseSource() {
+    final CatalogDb? db = _db;
+    final UserData? user = _user;
+    if (db == null || user == null) return null;
+    return _surpriseSrc ??= SurpriseSource(
+      catalog: db,
+      series: _series,
+      user: user,
+      nowOn: (Channel c) =>
+          _nowOn(c, DateTime.now().millisecondsSinceEpoch ~/ 1000)?.title,
+    );
+  }
+
+  /// Ao abrir a lista, começa sozinho (se o usuário não desligou no botão).
+  void _autoSurprise(int gen) {
+    if (!mounted || gen != _gen || _player.state.playing) return;
+    if (_user?.pref('surprise.auto') == '0') return;
+    unawaited(_startSurprise());
+  }
+
+  /// Pergunta as categorias; false se o usuário fechou sem responder.
+  Future<bool> _askSurprise() async {
+    final SurpriseSource? src = _surpriseSource();
+    final UserData? user = _user;
+    if (src == null || user == null) return false;
+    final int gen = _gen;
+    final Map<Section, Set<String>>? r = await showSurpriseCategories(
+      context,
+      groups: <Section, List<String>>{
+        for (final Section s in Section.values) s: src.allowed(s),
+      },
+      chosen: <Section, Set<String>>{
+        for (final Section s in Section.values)
+          s: user.surpriseGroups(s) ?? const <String>{},
+      },
+      sectionName: _sectionName,
+    );
+    if (r == null || !mounted || gen != _gen) return false;
+    r.forEach(user.setSurpriseGroups);
+    return true;
+  }
+
+  Future<void> _startSurprise() async {
+    final UserData? user = _user;
+    if (user == null) return;
+    if (user.surpriseGroups(Section.live) == null) {
+      final int token = _playToken;
+      // Fechou sem responder, ou já escolheu algo para ver: não começa.
+      if (!await _askSurprise() || token != _playToken) return;
+    }
+    if (!mounted) return;
+    _cancelNext();
+    _forgetVod();
+    _playToken++;
+    _watchLive(null);
+    _lastInput = DateTime.now();
+    _surprise.only.value = Section.values
+        .where((Section s) => s.name == user.pref('surprise.only'))
+        .firstOrNull;
+    if (user.pref('surprise.muted') == '1' && _player.state.volume > 0) {
+      _surpriseVolume = _player.state.volume;
+      unawaited(_player.setVolume(0));
+    }
+    setState(() {
+      _episode = null;
+      _playing = null;
+      _playingUrl = null;
+      _surprise.start();
+    });
+  }
+
+  /// Escolheu algo: o sorteio para e o som volta ao que era.
+  SurprisePick? _endSurprise() {
+    final SurprisePick? p = _surprise.stop();
+    final double? volume = _surpriseVolume;
+    _surpriseVolume = null;
+    if (volume != null && _player.state.volume == 0) {
+      unawaited(_player.setVolume(volume));
+    }
+    return p;
+  }
+
+  void _toggleSurprise() {
+    if (!_surprise.active) {
+      _user?.setPref('surprise.auto', '1');
+      unawaited(_startSurprise());
+      return;
+    }
+    _user?.setPref('surprise.auto', '0');
+    setState(_endSurprise);
+    unawaited(_player.stop());
+  }
+
+  void _muteSurprise() {
+    final double v = _player.state.volume;
+    if (v > 0) {
+      _surpriseVolume = v;
+      unawaited(_player.setVolume(0));
+    } else {
+      unawaited(_player.setVolume(_surpriseVolume ?? 100));
+      _surpriseVolume = null;
+    }
+    _user?.setPref('surprise.muted', v > 0 ? '1' : '0');
+  }
+
+  /// Só canais, só filmes, só séries ou tudo. O que está tocando só é
+  /// trocado se não for da seção escolhida.
+  void _setSurpriseOnly(Section? s) {
+    _surprise.only.value = s;
+    _user?.setPref('surprise.only', s?.name ?? '');
+    if (s != null && _surprise.now.value?.section != s) _surprise.next();
+  }
+
+  void _onSurpriseEnd(SurpriseEnd why) {
+    if (!mounted) return;
+    setState(_endSurprise);
+    _toast(switch (why) {
+      SurpriseEnd.idle => tr.surpriseIdle,
+      SurpriseEnd.nothing => tr.surpriseNothing,
+      SurpriseEnd.failing => tr.surpriseFailing,
+    });
+  }
+
+  /// Fica com o sorteado: segue tocando sem abrir de novo, e passa a valer
+  /// como escolha do usuário (histórico, próximo episódio, vigia do canal).
+  void _keepSurprise({required bool fromStart}) {
+    final SurprisePick? p = _endSurprise();
+    if (p == null) return;
+    _cancelNext();
+    _newVideo();
+    _playToken++;
+    final Episode? e = p.episode;
+    String two(int n) => n.toString().padLeft(2, '0');
+    final String name = e == null
+        ? p.item.name
+        : '${p.item.name} S${two(e.season)}E${two(e.episode)}';
+    setState(() {
+      _playing = name;
+      _playingUrl = p.url;
+      _episode = e == null
+          ? null
+          : (series: p.item, eps: p.episodes, i: p.index);
+    });
+    if (p.section == Section.live) {
+      _watchLive(p.item, url: p.url, label: name);
+      unawaited(_snapLive(fresh: true));
+      return;
+    }
+    _user?.addRecent(p.section, p.item);
+    if (e != null) _user?.setPref('last.${p.item.name}', e.url);
+    _vod = <String>{p.url};
+    _vodSince = DateTime.now();
+    if (fromStart) _restartVod();
+  }
+
+  Widget _surpriseBar({bool fullscreen = false}) => SurpriseBar(
+    surprise: _surprise,
+    onKeep: _keepSurprise,
+    onMute: _muteSurprise,
+    onOnly: _setSurpriseOnly,
+    onCategories: fullscreen ? null : () => unawaited(_askSurprise()),
+  );
 
   /// Passa a vigiar [card] (ao vivo) ou, com null, para de vigiar.
   void _watchLive(
@@ -1590,7 +1888,15 @@ class _HomePageState extends State<HomePage> {
       _playingUrl = card.url;
     });
     final Future<bool> started = _waitStart();
-    await _player.open(Media(v.channel.url));
+    if (ask) {
+      await _openVod(v.channel.url, <String>{
+        card.url,
+        for (final ChannelVersion x in card.versions) x.channel.url,
+      }, card: card.url);
+    } else {
+      _forgetVod();
+      await _player.open(Media(v.channel.url));
+    }
     final bool ok = await started;
     final Set<ChannelVersion> done = <ChannelVersion>{...tried, v};
     if (ok && token == _playToken && mounted && !ask) {
@@ -1664,6 +1970,7 @@ class _HomePageState extends State<HomePage> {
   /// Versão escolhida à mão: fica guardada como a preferida deste cartão
   /// e toca (se não abrir, tenta as outras).
   void _playVersion(Channel card, Channel version) {
+    _endSurprise();
     _cancelNext();
     _newVideo();
     _episode = null;
@@ -2000,6 +2307,7 @@ class _HomePageState extends State<HomePage> {
                     child: PlayerView(
                       controller: _video,
                       videoKey: _videoKey,
+                      fullscreenBar: _surpriseBar(fullscreen: true),
                       episodeMode: _episode != null,
                       onPrevious: (_episode != null && _episode!.i > 0)
                           ? () => _stepEpisode(-1)
@@ -2017,6 +2325,14 @@ class _HomePageState extends State<HomePage> {
                       bottom: 80,
                       child: _nextEpisodeCard(),
                     ),
+                  if (_resumedAt case final Duration at when _nextIn == null)
+                    Positioned(right: 16, bottom: 80, child: _resumedCard(at)),
+                  Positioned(
+                    top: 12,
+                    left: 12,
+                    right: 12,
+                    child: _surpriseBar(),
+                  ),
                   if (_perf.running)
                     Positioned(
                       top: 8,
@@ -2420,6 +2736,14 @@ class _HomePageState extends State<HomePage> {
                             onChanged: _onQuery,
                           ),
                 ),
+              ),
+              const SizedBox(width: 8),
+              IconButton.filledTonal(
+                isSelected: _surprise.active,
+                tooltip: _surprise.active ? tr.surpriseOff : tr.surpriseOn,
+                icon: const Icon(Icons.auto_awesome_outlined),
+                selectedIcon: const Icon(Icons.auto_awesome),
+                onPressed: _toggleSurprise,
               ),
               // O guia fica junto dos canais.
               if (live) ...<Widget>[

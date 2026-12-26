@@ -681,5 +681,29 @@
     }
   },
   "carouselClear": "Apagar todas as imagens",
-  "carouselOffAir": "Fora do ar"
+  "carouselOffAir": "Fora do ar",
+  "surprise": "Me surpreenda",
+  "surpriseOn": "Me surpreenda: toca trechos sorteados enquanto você escolhe",
+  "surpriseOff": "Parar o Me surpreenda (e não começar sozinho ao abrir)",
+  "surpriseKeep": "Continuar assistindo isso",
+  "watchFromStart": "Assistir desde o início",
+  "surpriseNext": "Próximo",
+  "surpriseCategories": "Escolher as categorias do Me surpreenda",
+  "surpriseAskTitle": "Do que você mais gosta?",
+  "surpriseAskText": "Enquanto você não escolhe nada, o Me surpreenda toca um minuto de algo sorteado destas categorias. As ocultas e as de conteúdo sexual nunca entram.",
+  "surpriseAny": "Vale tudo",
+  "surpriseStart": "Pronto",
+  "surpriseIdle": "Me surpreenda parou: 15 minutos sem ninguém mexer.",
+  "surpriseNothing": "Me surpreenda: nada para sortear nas categorias escolhidas.",
+  "surpriseFailing": "Me surpreenda parou: vários seguidos não abriram.",
+  "resumedAt": "Retomado em {time}",
+  "@resumedAt": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "surpriseAll": "Tudo",
+  "surpriseChannels": "Canais"
 }

@@ -231,5 +231,22 @@
   "carouselExpire": "Las fotos del carrusel desaparecen tras",
   "carouselExpireMinutes": "{n} min",
   "carouselClear": "Borrar todas las imágenes",
-  "carouselOffAir": "Fuera del aire"
+  "carouselOffAir": "Fuera del aire",
+  "surprise": "Sorpréndeme",
+  "surpriseOn": "Sorpréndeme: reproduce fragmentos al azar mientras eliges",
+  "surpriseOff": "Parar Sorpréndeme (y no empezar solo al abrir)",
+  "surpriseKeep": "Seguir viendo esto",
+  "watchFromStart": "Ver desde el principio",
+  "surpriseNext": "Siguiente",
+  "surpriseCategories": "Elegir las categorías de Sorpréndeme",
+  "surpriseAskTitle": "¿Qué es lo que más te gusta?",
+  "surpriseAskText": "Mientras no eliges nada, Sorpréndeme reproduce un minuto de algo al azar de estas categorías. Las ocultas y las de contenido sexual nunca entran.",
+  "surpriseAny": "Vale todo",
+  "surpriseStart": "Listo",
+  "surpriseIdle": "Sorpréndeme se detuvo: 15 minutos sin actividad.",
+  "surpriseNothing": "Sorpréndeme: nada que sortear en las categorías elegidas.",
+  "surpriseFailing": "Sorpréndeme se detuvo: varios seguidos no abrieron.",
+  "resumedAt": "Reanudado en {time}",
+  "surpriseAll": "Todo",
+  "surpriseChannels": "Canales"
 }

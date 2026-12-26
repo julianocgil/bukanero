@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:sqlite3/sqlite3.dart';
 
 import '../domain/channel.dart';
@@ -38,6 +40,11 @@ class UserData {
         logo TEXT,
         at INTEGER NOT NULL,
         PRIMARY KEY(section, url)
+      );
+      CREATE TABLE IF NOT EXISTS position(
+        url TEXT PRIMARY KEY,
+        secs INTEGER NOT NULL,
+        at INTEGER NOT NULL
       );
       CREATE TABLE IF NOT EXISTS separated(key TEXT PRIMARY KEY);
       CREATE TABLE IF NOT EXISTS favorite(
@@ -179,6 +186,67 @@ class UserData {
     'DELETE FROM recent WHERE section = ? AND url = ?',
     <Object?>[s.index, url],
   );
+
+  /// Guarda em [urls] (o vídeo que toca e o cartão dele) onde o filme ou
+  /// episódio está, para retomar depois. No primeiro minuto não guarda;
+  /// no fim, apaga. Ficam as [keep] mais recentes.
+  void savePosition(
+    Iterable<String> urls,
+    Duration at,
+    Duration total, {
+    int keep = 500,
+  }) {
+    // Zero também é "ainda abrindo": não apaga o que estava guardado.
+    if (total <= Duration.zero || at < const Duration(minutes: 1)) return;
+    if (at.inMilliseconds > total.inMilliseconds * 0.95) {
+      return clearPosition(urls);
+    }
+    final int now = DateTime.now().microsecondsSinceEpoch;
+    for (final String u in urls.toSet()) {
+      _db.execute(
+        'INSERT OR REPLACE INTO position(url, secs, at) VALUES (?, ?, ?)',
+        <Object?>[u, at.inSeconds, now],
+      );
+    }
+    _db.execute(
+      'DELETE FROM position WHERE url NOT IN '
+      '(SELECT url FROM position ORDER BY at DESC LIMIT ?)',
+      <Object?>[keep],
+    );
+  }
+
+  void clearPosition(Iterable<String> urls) {
+    for (final String u in urls.toSet()) {
+      _db.execute('DELETE FROM position WHERE url = ?', <Object?>[u]);
+    }
+  }
+
+  /// Onde parou o mais recente de [urls] (as versões de um cartão); null se
+  /// nenhum foi deixado no meio.
+  Duration? position(Iterable<String> urls) {
+    final List<String> all = urls.toSet().toList();
+    if (all.isEmpty) return null;
+    final ResultSet rs = _db.select(
+      'SELECT secs FROM position WHERE url IN '
+      '(${List<String>.filled(all.length, '?').join(',')}) '
+      'ORDER BY at DESC LIMIT 1',
+      all,
+    );
+    return rs.isEmpty ? null : Duration(seconds: rs.first['secs'] as int);
+  }
+
+  /// Categorias favoritas do "Me surpreenda" na seção; null se o usuário
+  /// ainda não respondeu.
+  Set<String>? surpriseGroups(Section s) {
+    final String? v = pref('surprise.groups.${s.name}');
+    if (v == null) return null;
+    return <String>{
+      for (final Object? g in jsonDecode(v) as List<Object?>) '$g',
+    };
+  }
+
+  void setSurpriseGroups(Section s, Set<String> groups) =>
+      setPref('surprise.groups.${s.name}', jsonEncode(groups.toList()));
 
   /// Grupos que o usuário mandou separar (chave do cartão).
   Set<String> separatedGroups() => <String>{

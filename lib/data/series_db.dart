@@ -334,6 +334,17 @@ class SeriesDb {
     return out;
   }
 
+  /// [n] séries sorteadas de uma categoria (para o "Me surpreenda").
+  List<Channel> random(String group, int n) => <Channel>[
+    for (final Row r in _db.select(
+      'SELECT s.title AS title, $_logo AS logo, s.url AS url, '
+      's.episodes AS n, $_rating AS rating FROM series s $_join '
+      'WHERE s.grp = ? ORDER BY RANDOM() LIMIT ?',
+      <Object?>[group, n],
+    ))
+      _entry(r, group),
+  ];
+
   /// Séries pelos títulos (favoritos), na ordem de [titles].
   List<Channel> byTitles(List<String> titles) {
     final List<Channel> out = <Channel>[];
@@ -361,8 +372,9 @@ class SeriesDb {
     return (rs.first['sid'] as int?, rs.first['plot'] as String?);
   }
 
-  /// Episódios de uma série, ordenados, sem repetir temporada e episódio.
-  List<Episode> episodes(String title) {
+  /// Episódios de uma série, ordenados, sem repetir temporada e episódio (só
+  /// os da categoria [group], se dada).
+  List<Episode> episodes(String title, {String? group}) {
     // Imagem genérica (repetida em outras séries) vira null: a janela usa
     // a imagem da própria série no lugar.
     final ResultSet rs = _db.select(
@@ -370,8 +382,9 @@ class SeriesDb {
       'e.episode AS episode, '
       'CASE WHEN g.logo IS NULL THEN e.logo END AS logo '
       'FROM episodes e LEFT JOIN generic_logo g ON g.logo = e.logo '
-      'WHERE e.title = ? ORDER BY e.season, e.episode, e.rowid',
-      <Object?>[title],
+      'WHERE e.title = ? ${group == null ? '' : 'AND e.grp = ? '}'
+      'ORDER BY e.season, e.episode, e.rowid',
+      <Object?>[title, ?group],
     );
     final Set<int> seen = <int>{};
     final List<Episode> out = <Episode>[];

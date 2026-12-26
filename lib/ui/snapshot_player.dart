@@ -111,6 +111,8 @@ class SnapshotPlayer {
   Future<void> dispose() async {
     if (_disposed) return;
     await abort();
+    // Outra chamada pode ter fechado durante a espera.
+    if (_disposed) return;
     _disposed = true;
     await _p.dispose();
   }

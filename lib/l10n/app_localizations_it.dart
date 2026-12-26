@@ -839,4 +839,62 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get carouselOffAir => 'Non disponibile';
+
+  @override
+  String get surprise => 'Sorprendimi';
+
+  @override
+  String get surpriseOn =>
+      'Sorprendimi: riproduce spezzoni a caso mentre scegli';
+
+  @override
+  String get surpriseOff => 'Ferma Sorprendimi (e non avviarlo all\'apertura)';
+
+  @override
+  String get surpriseKeep => 'Continua a guardare questo';
+
+  @override
+  String get watchFromStart => 'Guarda dall\'inizio';
+
+  @override
+  String get surpriseNext => 'Avanti';
+
+  @override
+  String get surpriseCategories => 'Scegli le categorie di Sorprendimi';
+
+  @override
+  String get surpriseAskTitle => 'Che cosa ti piace di più?';
+
+  @override
+  String get surpriseAskText =>
+      'Finché non scegli nulla, Sorprendimi riproduce un minuto di qualcosa a caso da queste categorie. Quelle nascoste e i contenuti sessuali non entrano mai.';
+
+  @override
+  String get surpriseAny => 'Va bene tutto';
+
+  @override
+  String get surpriseStart => 'Fatto';
+
+  @override
+  String get surpriseIdle =>
+      'Sorprendimi si è fermato: 15 minuti senza attività.';
+
+  @override
+  String get surpriseNothing =>
+      'Sorprendimi: niente da sorteggiare nelle categorie scelte.';
+
+  @override
+  String get surpriseFailing =>
+      'Sorprendimi si è fermato: diversi di fila non si sono aperti.';
+
+  @override
+  String resumedAt(String time) {
+    return 'Ripreso da $time';
+  }
+
+  @override
+  String get surpriseAll => 'Tutto';
+
+  @override
+  String get surpriseChannels => 'Canali';
 }

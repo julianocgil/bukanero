@@ -16,6 +16,7 @@ class PlayerView extends StatelessWidget {
     this.onPrevious,
     this.onNext,
     this.videoKey,
+    this.fullscreenBar,
     super.key,
   });
 
@@ -23,6 +24,9 @@ class PlayerView extends StatelessWidget {
 
   /// Para a tela principal poder pôr e tirar a tela cheia.
   final GlobalKey<VideoState>? videoKey;
+
+  /// Faixa no alto do vídeo em tela cheia (os botões do "Me surpreenda").
+  final Widget? fullscreenBar;
 
   /// Tocando um episódio de série: mostra "Episódio anterior" e "Próximo
   /// episódio" à direita (apagados quando não há anterior ou próximo).
@@ -113,7 +117,11 @@ class PlayerView extends StatelessWidget {
         );
     return MaterialDesktopVideoControlsTheme(
       normal: theme,
-      fullscreen: theme,
+      fullscreen: fullscreenBar == null
+          ? theme
+          : theme.copyWith(
+              topButtonBar: <Widget>[Expanded(child: fullscreenBar!)],
+            ),
       child: Video(key: videoKey, controller: controller),
     );
   }

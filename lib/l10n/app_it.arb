@@ -231,5 +231,22 @@
   "carouselExpire": "Le foto del carosello spariscono dopo",
   "carouselExpireMinutes": "{n} min",
   "carouselClear": "Elimina tutte le immagini",
-  "carouselOffAir": "Non disponibile"
+  "carouselOffAir": "Non disponibile",
+  "surprise": "Sorprendimi",
+  "surpriseOn": "Sorprendimi: riproduce spezzoni a caso mentre scegli",
+  "surpriseOff": "Ferma Sorprendimi (e non avviarlo all'apertura)",
+  "surpriseKeep": "Continua a guardare questo",
+  "watchFromStart": "Guarda dall'inizio",
+  "surpriseNext": "Avanti",
+  "surpriseCategories": "Scegli le categorie di Sorprendimi",
+  "surpriseAskTitle": "Che cosa ti piace di più?",
+  "surpriseAskText": "Finché non scegli nulla, Sorprendimi riproduce un minuto di qualcosa a caso da queste categorie. Quelle nascoste e i contenuti sessuali non entrano mai.",
+  "surpriseAny": "Va bene tutto",
+  "surpriseStart": "Fatto",
+  "surpriseIdle": "Sorprendimi si è fermato: 15 minuti senza attività.",
+  "surpriseNothing": "Sorprendimi: niente da sorteggiare nelle categorie scelte.",
+  "surpriseFailing": "Sorprendimi si è fermato: diversi di fila non si sono aperti.",
+  "resumedAt": "Ripreso da {time}",
+  "surpriseAll": "Tutto",
+  "surpriseChannels": "Canali"
 }

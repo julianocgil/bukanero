@@ -836,4 +836,63 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get carouselOffAir => 'Fora do ar';
+
+  @override
+  String get surprise => 'Me surpreenda';
+
+  @override
+  String get surpriseOn =>
+      'Me surpreenda: toca trechos sorteados enquanto você escolhe';
+
+  @override
+  String get surpriseOff =>
+      'Parar o Me surpreenda (e não começar sozinho ao abrir)';
+
+  @override
+  String get surpriseKeep => 'Continuar assistindo isso';
+
+  @override
+  String get watchFromStart => 'Assistir desde o início';
+
+  @override
+  String get surpriseNext => 'Próximo';
+
+  @override
+  String get surpriseCategories => 'Escolher as categorias do Me surpreenda';
+
+  @override
+  String get surpriseAskTitle => 'Do que você mais gosta?';
+
+  @override
+  String get surpriseAskText =>
+      'Enquanto você não escolhe nada, o Me surpreenda toca um minuto de algo sorteado destas categorias. As ocultas e as de conteúdo sexual nunca entram.';
+
+  @override
+  String get surpriseAny => 'Vale tudo';
+
+  @override
+  String get surpriseStart => 'Pronto';
+
+  @override
+  String get surpriseIdle =>
+      'Me surpreenda parou: 15 minutos sem ninguém mexer.';
+
+  @override
+  String get surpriseNothing =>
+      'Me surpreenda: nada para sortear nas categorias escolhidas.';
+
+  @override
+  String get surpriseFailing =>
+      'Me surpreenda parou: vários seguidos não abriram.';
+
+  @override
+  String resumedAt(String time) {
+    return 'Retomado em $time';
+  }
+
+  @override
+  String get surpriseAll => 'Tudo';
+
+  @override
+  String get surpriseChannels => 'Canais';
 }

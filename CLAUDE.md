@@ -14,6 +14,8 @@ solto no código.
   guide_page (grade do EPG), perf_monitor (FPS), category_picker, video_health
 - `lib/domain/grouping.dart` agrupamento de versões (aprende as marcas da própria lista);
   `lib/data/groups_db.dart` guarda os cartões; `tool/group_report.dart` gera o relatório de conferência
+- "Me surpreenda" (trechos sorteados enquanto nada foi escolhido): `lib/data/surprise.dart` (sorteio),
+  `lib/domain/adult_words.dart` (palavras de referência sexual), `lib/ui/surprise_{player,bar,dialog}.dart`
 - `test/` testes por módulo
 - `packages/media_kit_video/` cópia local do 2.0.1 com o PR media-kit#1466 (vídeo pela GPU no
   Flutter 3.38+), via `dependency_overrides`, e o `updateShouldNotify` invertido do tema dos controles
@@ -37,6 +39,8 @@ a pasta antiga `meu_iptv/` é movida para `bukanero/`.
 - Nunca escrever credenciais, hosts reais ou URLs da lista em código, testes, logs, mensagens de erro ou commits.
   Testes usam dados fictícios.
 - Nada é ocultado/bloqueado automaticamente (nem conteúdo adulto): quem decide é o usuário.
+  Exceção pedida pelo usuário: o sorteio do "Me surpreenda" nunca usa o que está oculto nem o que tem
+  palavra de referência sexual (a lista continua mostrando tudo).
 - Só consultar o servidor da própria lista do usuário. Sem telemetria, sem SDKs de terceiros,
   sem serviços externos (ex.: TMDB) sem autorização explícita.
 - TLS inseguro só via `allowInsecure` por perfil e apenas para o mesmo host.

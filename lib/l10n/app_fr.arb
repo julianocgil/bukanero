@@ -231,5 +231,22 @@
   "carouselExpire": "Les images du carrousel disparaissent après",
   "carouselExpireMinutes": "{n} min",
   "carouselClear": "Supprimer toutes les images",
-  "carouselOffAir": "Hors service"
+  "carouselOffAir": "Hors service",
+  "surprise": "Surprends-moi",
+  "surpriseOn": "Surprends-moi : lit des extraits au hasard pendant que vous choisissez",
+  "surpriseOff": "Arrêter Surprends-moi (et ne plus le lancer à l'ouverture)",
+  "surpriseKeep": "Continuer à regarder",
+  "watchFromStart": "Regarder depuis le début",
+  "surpriseNext": "Suivant",
+  "surpriseCategories": "Choisir les catégories de Surprends-moi",
+  "surpriseAskTitle": "Qu'aimez-vous le plus ?",
+  "surpriseAskText": "Tant que vous n'avez rien choisi, Surprends-moi lit une minute de quelque chose au hasard dans ces catégories. Les catégories masquées et le contenu sexuel n'y figurent jamais.",
+  "surpriseAny": "Peu importe",
+  "surpriseStart": "Terminé",
+  "surpriseIdle": "Surprends-moi s'est arrêté : 15 minutes sans activité.",
+  "surpriseNothing": "Surprends-moi : rien à tirer au sort dans les catégories choisies.",
+  "surpriseFailing": "Surprends-moi s'est arrêté : plusieurs d'affilée ne se sont pas ouverts.",
+  "resumedAt": "Repris à {time}",
+  "surpriseAll": "Tout",
+  "surpriseChannels": "Chaînes"
 }

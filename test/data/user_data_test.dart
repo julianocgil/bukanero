@@ -25,6 +25,22 @@ void main() {
     expect(u.pref('sort.movies'), 'year');
   });
 
+  test('posição: guarda no meio, apaga no fim, vale a mais recente', () {
+    const Duration total = Duration(minutes: 100);
+    const Duration mid = Duration(minutes: 43);
+    u.savePosition(<String>['a', 'card'], mid, total);
+    expect(u.position(<String>['card']), mid);
+    // Abrindo de novo (zero) não perde o ponto; sem duração também não.
+    u.savePosition(<String>['a'], Duration.zero, total);
+    u.savePosition(<String>['a'], mid, Duration.zero);
+    expect(u.position(<String>['a']), mid);
+    u.savePosition(<String>['b'], const Duration(minutes: 50), total);
+    expect(u.position(<String>['a', 'b']), const Duration(minutes: 50));
+    u.savePosition(<String>['a', 'card'], const Duration(minutes: 97), total);
+    expect(u.position(<String>['a', 'card']), isNull);
+    expect(u.position(const <String>[]), isNull);
+  });
+
   test('recentes: mais novo primeiro, sem repetir, por seção', () {
     const Channel a = Channel(name: 'A', url: 'http://s/a.mp4', group: 'G');
     const Channel b = Channel(name: 'B', url: 'http://s/b.mp4', logo: 'x');
