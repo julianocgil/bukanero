@@ -1,9 +1,12 @@
+import 'dart:math';
+
 import 'package:flutter/material.dart';
 
 import '../data/surprise.dart';
 import '../domain/section.dart';
 import '../domain/series.dart';
 import '../l10n/tr.dart';
+import 'section_switch.dart';
 import 'surprise_player.dart';
 
 /// Faixa sobre o vídeo do "Me surpreenda": o que está tocando e os botões
@@ -74,43 +77,62 @@ class SurpriseBar extends StatelessWidget {
                     ),
                   const SizedBox(width: 10),
                   Flexible(
-                    child: Text(
-                      _name(p),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: t.textTheme.titleSmall?.copyWith(
-                        color: Colors.white,
+                    child: ConstrainedBox(
+                      // Em tela cheia a faixa tem uma linha só: nome comprido
+                      // não pode empurrar os botões para fora.
+                      constraints: BoxConstraints(
+                        maxWidth: onCategories == null ? 300 : double.infinity,
+                      ),
+                      child: Text(
+                        _name(p),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: t.textTheme.titleSmall?.copyWith(
+                          color: Colors.white,
+                        ),
                       ),
                     ),
                   ),
                 ],
               ),
-              SegmentedButton<Section?>(
-                showSelectedIcon: false,
-                style: SegmentedButton.styleFrom(
-                  visualDensity: VisualDensity.compact,
-                  foregroundColor: Colors.white,
-                ),
-                segments: <ButtonSegment<Section?>>[
-                  ButtonSegment<Section?>(
-                    value: null,
-                    label: Text(tr.surpriseAll),
+              // As duas escolhas do que sortear ficam juntas.
+              Wrap(
+                spacing: 6,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: <Widget>[
+                  SegmentedButton<Section?>(
+                    showSelectedIcon: false,
+                    style: SegmentedButton.styleFrom(
+                      visualDensity: VisualDensity.compact,
+                      foregroundColor: Colors.white,
+                    ),
+                    segments: <ButtonSegment<Section?>>[
+                      ButtonSegment<Section?>(
+                        value: null,
+                        icon: const Icon(Icons.apps),
+                        tooltip: tr.surpriseAll,
+                      ),
+                      for (final MapEntry<Section, (IconData, String)> e
+                          in SectionSwitch.items.entries)
+                        ButtonSegment<Section?>(
+                          value: e.key,
+                          icon: Icon(e.value.$1),
+                          tooltip: e.key == Section.live
+                              ? tr.surpriseChannels
+                              : e.value.$2,
+                        ),
+                    ],
+                    selected: <Section?>{surprise.only.value},
+                    onSelectionChanged: (Set<Section?> s) => onOnly(s.first),
                   ),
-                  ButtonSegment<Section?>(
-                    value: Section.live,
-                    label: Text(tr.surpriseChannels),
-                  ),
-                  ButtonSegment<Section?>(
-                    value: Section.movies,
-                    label: Text(tr.movies),
-                  ),
-                  ButtonSegment<Section?>(
-                    value: Section.series,
-                    label: Text(tr.series),
-                  ),
+                  if (onCategories != null)
+                    IconButton(
+                      tooltip: tr.surpriseCategories,
+                      color: Colors.white,
+                      icon: const Icon(Icons.tune),
+                      onPressed: onCategories,
+                    ),
                 ],
-                selected: <Section?>{surprise.only.value},
-                onSelectionChanged: (Set<Section?> s) => onOnly(s.first),
               ),
               Wrap(
                 spacing: 6,
@@ -129,6 +151,13 @@ class SurpriseBar extends StatelessWidget {
                       onPressed: ready ? () => onKeep(fromStart: true) : null,
                     ),
                   IconButton(
+                    tooltip: tr.surprisePrevious,
+                    color: Colors.white,
+                    disabledColor: Colors.white38,
+                    icon: const Icon(Icons.skip_previous),
+                    onPressed: surprise.hasPrevious ? surprise.previous : null,
+                  ),
+                  IconButton(
                     tooltip: tr.surpriseNext,
                     color: Colors.white,
                     icon: const Icon(Icons.skip_next),
@@ -146,13 +175,6 @@ class SurpriseBar extends StatelessWidget {
                       );
                     },
                   ),
-                  if (onCategories != null)
-                    IconButton(
-                      tooltip: tr.surpriseCategories,
-                      color: Colors.white,
-                      icon: const Icon(Icons.tune),
-                      onPressed: onCategories,
-                    ),
                 ],
               ),
             ],
@@ -160,5 +182,23 @@ class SurpriseBar extends StatelessWidget {
         ),
       );
     },
+  );
+}
+
+/// A faixa em tela cheia, sempre numa linha só: em tela menor que [_width]
+/// ela encolhe por inteiro, em vez de quebrar e sair do lugar.
+class FitBar extends StatelessWidget {
+  const FitBar(this.child, {super.key});
+
+  static const double _width = 1500;
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (BuildContext context, BoxConstraints c) => FittedBox(
+      fit: BoxFit.scaleDown,
+      child: SizedBox(width: max(c.maxWidth, _width), child: child),
+    ),
   );
 }

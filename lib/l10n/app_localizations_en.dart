@@ -891,4 +891,25 @@ class AppLocalizationsEn extends AppLocalizations {
   String surpriseSeconds(int n) {
     return '$n s';
   }
+
+  @override
+  String get surprisePrevious => 'Back to the previous one';
+
+  @override
+  String get serverDown => 'Server is down';
+
+  @override
+  String serverDownText(String name) {
+    return 'The playlist server (or your internet) is not responding. When it comes back, $name opens by itself.';
+  }
+
+  @override
+  String get serverTryNow => 'Try now';
+
+  @override
+  String get accessOff => 'The server refused your playlist';
+
+  @override
+  String get accessOffText =>
+      'It responds, but refused even the playlist, so this is not just this channel. Check your access with your playlist provider.';
 }

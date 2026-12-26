@@ -5,23 +5,7 @@
 /// sentido" passam; "Essex" também).
 library;
 
-const Map<String, String> _accents = <String, String>{
-  'á': 'a', 'à': 'a', 'â': 'a', 'ã': 'a', 'ä': 'a', 'å': 'a', //
-  'é': 'e', 'è': 'e', 'ê': 'e', 'ë': 'e', //
-  'í': 'i', 'ì': 'i', 'î': 'i', 'ï': 'i', //
-  'ó': 'o', 'ò': 'o', 'ô': 'o', 'õ': 'o', 'ö': 'o', //
-  'ú': 'u', 'ù': 'u', 'û': 'u', 'ü': 'u', //
-  'ç': 'c', 'ñ': 'n', 'ß': 'ss', 'œ': 'oe', 'æ': 'ae', //
-};
-
-String _fold(String s) {
-  final StringBuffer b = StringBuffer();
-  for (final int r in s.toLowerCase().runes) {
-    final String ch = String.fromCharCode(r);
-    b.write(_accents[ch] ?? ch);
-  }
-  return b.toString();
-}
+import 'search_key.dart';
 
 /// Palavras inteiras, já sem acentos (pt, en, es, fr, de, it).
 const Set<String> _words = <String>{
@@ -87,7 +71,7 @@ final RegExp _split = RegExp(r'[^\p{L}\p{N}]+', unicode: true);
 /// True se [text] (nome de categoria, filme, série ou canal) tem alguma
 /// palavra de referência sexual.
 bool hasAdultWord(String text) {
-  final String s = _fold(text);
+  final String s = searchKey(text);
   if (_eighteen.hasMatch(s)) return true;
   final List<String> words = s.split(_split);
   for (final String w in words) {

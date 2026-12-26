@@ -1,29 +1,39 @@
 name: bukanero
 title: Bukanero
 base: core24
-version: '0.9.6'
-summary: Privacy-first IPTV player
+version: '0.9.7'
+summary: Free, privacy-first IPTV player for your live TV, movies and series
 description: |
-  Bukanero plays the live channels, movies and series of the M3U playlists
-  you add, with a TV guide and a clean, fast interface.
+  Bukanero is a free and open-source IPTV player. It plays the live channels,
+  movies and series of the M3U playlists you add, with a TV guide and a clean,
+  fast interface. No ads, no accounts, no telemetry.
 
   Bukanero does not include, sell or recommend any content: it only plays
-  playlists and guides that you provide. It has no telemetry and no accounts,
-  and only talks to the server of your own playlist.
+  playlists and guides that you provide, and only talks to the server of your
+  own playlist.
 
-  Features:
+  Find something to watch:
+  - Surprise me: plays random clips of channels, movies and series from your
+    favorite categories until you pick one. Hidden items are never drawn
+  - Channel carousel with live pictures, and a preview when you rest the mouse
+    on a card
+  - TV guide (XMLTV) with what is on now and a full timeline
+
+  Watch:
   - Live channels, movies and series from M3U playlists, including
     Xtream-style servers
-  - TV guide (XMLTV) with what is on now and a full timeline
-  - Smart grouping: the HD, FHD, 4K, dubbed and subtitled versions of the
-    same channel or movie become a single card
+  - Movies and episodes resume where you stopped
+  - Seasons and episodes, with a next-episode countdown
   - A frozen live channel reconnects by itself and, if needed, switches to
     another version
+  - Hardware-accelerated video powered by mpv
+
+  Keep it organized:
+  - Smart grouping: the HD, FHD, 4K, dubbed and subtitled versions of the
+    same channel or movie become a single card
   - Favorites, hidden items, continue watching, ratings and synopses when the
     server provides them
-  - Seasons and episodes, with a next-episode countdown
   - Several profiles, dark, black and light themes, and accent colors
-  - Hardware-accelerated video powered by mpv
   - Available in English, Portuguese, Spanish, French, German and Italian
 license: GPL-3.0-or-later
 grade: stable

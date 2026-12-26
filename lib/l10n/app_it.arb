@@ -247,5 +247,11 @@
   "surpriseAll": "Tutto",
   "surpriseChannels": "Canali",
   "surpriseTime": "Durata di ogni suggerimento",
-  "surpriseSeconds": "{n} s"
+  "surpriseSeconds": "{n} s",
+  "surprisePrevious": "Torna al precedente",
+  "serverDown": "Server non raggiungibile",
+  "serverDownText": "Il server della lista (o la tua connessione) non risponde. Quando torna, {name} si apre da solo.",
+  "serverTryNow": "Prova ora",
+  "accessOff": "Il server ha rifiutato la tua lista",
+  "accessOffText": "Risponde, ma ha rifiutato persino la lista, quindi non è solo questo canale. Verifica il tuo accesso con chi fornisce la lista."
 }

@@ -3,19 +3,23 @@ import 'package:flutter/material.dart';
 import '../domain/section.dart';
 import '../l10n/tr.dart';
 
-/// Troca entre Ao vivo, Filmes e Séries: uma pílula em que a seção ativa
-/// mostra ícone e nome em dourado; as outras, só o ícone.
+/// Troca entre Ao vivo, Filmes e Séries: uma pílula com ícone e nome de cada
+/// seção, a ativa na cor de destaque.
 class SectionSwitch extends StatelessWidget {
   const SectionSwitch({
     required this.selected,
     required this.onChanged,
+    this.expanded = false,
     super.key,
   });
 
   final Section selected;
   final ValueChanged<Section> onChanged;
 
-  static Map<Section, (IconData, String)> get _items =>
+  /// Ocupa a largura toda, dividida por igual.
+  final bool expanded;
+
+  static Map<Section, (IconData, String)> get items =>
       <Section, (IconData, String)>{
         Section.live: (Icons.live_tv_rounded, tr.liveShort),
         Section.movies: (Icons.movie_outlined, tr.movies),
@@ -32,10 +36,13 @@ class SectionSwitch extends StatelessWidget {
         borderRadius: BorderRadius.circular(24),
       ),
       child: Row(
-        mainAxisSize: MainAxisSize.min,
+        mainAxisSize: expanded ? MainAxisSize.max : MainAxisSize.min,
         children: <Widget>[
-          for (final MapEntry<Section, (IconData, String)> e in _items.entries)
-            _pill(context, e.key, e.value.$1, e.value.$2),
+          for (final MapEntry<Section, (IconData, String)> e in items.entries)
+            if (expanded)
+              Expanded(child: _pill(context, e.key, e.value.$1, e.value.$2))
+            else
+              _pill(context, e.key, e.value.$1, e.value.$2),
         ],
       ),
     );
@@ -55,30 +62,27 @@ class SectionSwitch extends StatelessWidget {
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 180),
           curve: Curves.easeOut,
-          padding: EdgeInsets.symmetric(horizontal: on ? 14 : 10, vertical: 8),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
           decoration: BoxDecoration(
             color: on ? t.colorScheme.primaryContainer : Colors.transparent,
             borderRadius: BorderRadius.circular(20),
           ),
           child: Row(
-            mainAxisSize: MainAxisSize.min,
+            mainAxisSize: expanded ? MainAxisSize.max : MainAxisSize.min,
+            mainAxisAlignment: MainAxisAlignment.center,
             children: <Widget>[
               Icon(icon, size: 20, color: fg),
-              // O nome só na seção ativa: as outras ficam compactas.
-              AnimatedSize(
-                duration: const Duration(milliseconds: 180),
-                child: on
-                    ? Padding(
-                        padding: const EdgeInsets.only(left: 6),
-                        child: Text(
-                          label,
-                          style: t.textTheme.labelLarge?.copyWith(
-                            color: fg,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      )
-                    : const SizedBox.shrink(),
+              const SizedBox(width: 6),
+              Flexible(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: t.textTheme.labelLarge?.copyWith(
+                    color: fg,
+                    fontWeight: on ? FontWeight.w600 : null,
+                  ),
+                ),
               ),
             ],
           ),

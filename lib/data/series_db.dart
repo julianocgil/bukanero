@@ -4,11 +4,12 @@ import 'dart:isolate';
 import 'package:sqlite3/sqlite3.dart';
 
 import '../domain/channel.dart';
+import '../domain/search_key.dart';
 import '../domain/section.dart';
 import '../domain/series.dart';
 import '../domain/sort_mode.dart';
 
-const int _version = 4;
+const int _version = 5;
 
 String _escapeLike(String q) =>
     q.replaceAll(r'\', r'\\').replaceAll('%', r'\%').replaceAll('_', r'\_');
@@ -112,7 +113,7 @@ void _build(Database cat, String seriesPath, String stamp) {
         final String title = info?.title ?? name;
         ins.execute(<Object?>[
           title,
-          normalize(title),
+          searchKey(title),
           matchKey(title),
           info?.season ?? 1,
           info?.episode ?? 1,
@@ -283,11 +284,11 @@ class SeriesDb {
     final ResultSet rs = _db.select(
       'SELECT s.title AS title, $_logo AS logo, s.url AS url, '
       's.episodes AS n, $_rating AS rating FROM series s $_join '
-      'WHERE s.grp = ? AND s.title LIKE ? ESCAPE ? '
+      'WHERE s.grp = ? AND s.nkey LIKE ? ESCAPE ? '
       'ORDER BY ${_orderInGroup(_eff)} LIMIT ?',
       <Object?>[
         group,
-        '%${_escapeLike(query)}%',
+        '%${_escapeLike(searchKey(query))}%',
         r'\',
         if (limit == null) -1 else limit + exclude.length,
       ],
@@ -310,7 +311,7 @@ class SeriesDb {
   }) {
     // Sem limite, uma consulta só (OFFSET reordena tudo a cada bloco).
     final int batch = limit == null ? -1 : 1000;
-    final String like = '%${_escapeLike(query)}%';
+    final String like = '%${_escapeLike(searchKey(query))}%';
     final List<Channel> out = <Channel>[];
     int offset = 0;
     while (limit == null || out.length < limit) {
@@ -318,7 +319,7 @@ class SeriesDb {
         'SELECT s.title AS title, s.grp AS grp, $_logo AS logo, '
         's.url AS url, SUM(s.episodes) AS n, MIN(s.pos) AS firstpos, '
         '$_rating AS rating '
-        'FROM series s $_join WHERE s.title LIKE ? ESCAPE ? '
+        'FROM series s $_join WHERE s.nkey LIKE ? ESCAPE ? '
         'GROUP BY s.title ORDER BY ${_orderGlobal(_eff)} LIMIT ? OFFSET ?',
         <Object?>[like, r'\', batch, offset],
       );

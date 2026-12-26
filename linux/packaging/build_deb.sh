@@ -11,6 +11,9 @@ ARCH=amd64
 OUT=build/deb
 ROOT="$OUT/bukanero_${VERSION}_${ARCH}"
 
+# Do zero: reaproveitando, o Flutter pode manter a fonte de ícones antiga e os
+# ícones novos saem em branco.
+rm -rf build/linux .dart_tool/flutter_build
 flutter build linux --release
 BUNDLE=build/linux/x64/release/bundle
 

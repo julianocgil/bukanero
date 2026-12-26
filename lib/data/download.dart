@@ -52,7 +52,7 @@ class _Rejected implements Exception {
 }
 
 // Alguns provedores recusam clientes desconhecidos; tentamos três identidades.
-const List<String> _userAgents = <String>[
+const List<String> userAgents = <String>[
   'VLC/3.0.20 LibVLC/3.0.20',
   'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) '
       'Chrome/124.0 Safari/537.36',
@@ -102,7 +102,7 @@ Future<void> downloadFile(
     throw DownloadException(tr.errInvalidUrl);
   }
   int? lastStatus;
-  for (final String ua in _userAgents) {
+  for (final String ua in userAgents) {
     try {
       await _fetchOnce(uri, dest, ua, allowInsecure, onProgress, limits, gate);
       return;

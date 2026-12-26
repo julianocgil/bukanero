@@ -895,4 +895,25 @@ class AppLocalizationsIt extends AppLocalizations {
   String surpriseSeconds(int n) {
     return '$n s';
   }
+
+  @override
+  String get surprisePrevious => 'Torna al precedente';
+
+  @override
+  String get serverDown => 'Server non raggiungibile';
+
+  @override
+  String serverDownText(String name) {
+    return 'Il server della lista (o la tua connessione) non risponde. Quando torna, $name si apre da solo.';
+  }
+
+  @override
+  String get serverTryNow => 'Prova ora';
+
+  @override
+  String get accessOff => 'Il server ha rifiutato la tua lista';
+
+  @override
+  String get accessOffText =>
+      'Risponde, ma ha rifiutato persino la lista, quindi non è solo questo canale. Verifica il tuo accesso con chi fornisce la lista.';
 }

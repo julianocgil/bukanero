@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:math';
 
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
@@ -17,6 +18,7 @@ import '../data/metadata.dart';
 import '../data/profile_store.dart';
 import '../data/series_db.dart';
 import '../data/series_info.dart';
+import '../data/server_check.dart';
 import '../data/surprise.dart';
 import '../data/user_data.dart';
 import '../domain/channel.dart';
@@ -91,7 +93,9 @@ class _HomePageState extends State<HomePage> {
   String _query = '';
   Timer? _debounce;
   final TextEditingController _searchCtl = TextEditingController();
-  String? _playing;
+  // Nome do que está tocando. Avisa sozinho: em tela cheia o vídeo fica em
+  // outra rota, que não se redesenha com esta.
+  final ValueNotifier<String?> _title = ValueNotifier<String?>(null);
   String? _playingUrl;
   bool _showHidden = false;
   // Lista ampliada sobre o espaço do vídeo.
@@ -130,6 +134,11 @@ class _HomePageState extends State<HomePage> {
   DateTime _lastMove = DateTime.now();
   DateTime _liveOkSince = DateTime.now();
   int _liveRetries = 0;
+  // Servidor fora do ar (ou recusando a lista): espera, em vez de rodar as versões. Vale
+  // enquanto o [_playToken] for o mesmo (nada mais foi escolhido).
+  ({int token, bool refused})? _down;
+  bool _downChecking = false;
+  Completer<void>? _downWake;
   bool _recovering = false;
   // Fotos do carrossel: uma pasta por perfil, a mesma para o carrossel, o
   // player principal e o segundo plano (que leem a hora das fotos dela).
@@ -164,6 +173,7 @@ class _HomePageState extends State<HomePage> {
   late final SurprisePlayer _surprise = SurprisePlayer(
     player: _player,
     draw: () => _surpriseSource()?.draw(_surprise.only.value),
+    allowed: (SurprisePick p) => _surpriseSource()?.stillAllowed(p) ?? false,
     lastActivity: () => _lastInput,
     onEnd: _onSurpriseEnd,
     clip: () => Duration(seconds: _surpriseSeconds()),
@@ -635,6 +645,7 @@ class _HomePageState extends State<HomePage> {
     GestureBinding.instance.pointerRouter.removeGlobalRoute(_onPointer);
     HardwareKeyboard.instance.removeHandler(_onKey);
     _surprise.dispose();
+    _title.dispose();
     _health.dispose();
     _searchCtl.dispose();
     _liveScroll.dispose();
@@ -687,6 +698,7 @@ class _HomePageState extends State<HomePage> {
     _saveVod();
     _vod = null;
     _endSurprise();
+    _surprise.forget();
     _forgetSnapshots();
     _deferred.clear();
     saveLastProfileId(p.id);
@@ -696,7 +708,7 @@ class _HomePageState extends State<HomePage> {
     _profile = p;
     _group = null;
     _setQuery('');
-    _playing = null;
+    _title.value = null;
     _playingUrl = null;
     _epgStatus = null;
     _epgBusy = false;
@@ -1063,7 +1075,7 @@ class _HomePageState extends State<HomePage> {
       _profiles = rest;
       _profile = null;
       _future = null;
-      _playing = null;
+      _title.value = null;
       _playingUrl = null;
       _group = null;
       _epgStatus = null;
@@ -1519,7 +1531,7 @@ class _HomePageState extends State<HomePage> {
     final bool live = _section == Section.live;
     _watchLive(live ? c : null, url: c.url, label: c.name);
     setState(() {
-      _playing = c.name;
+      _title.value = c.name;
       _playingUrl = c.url;
     });
     if (live) {
@@ -1535,7 +1547,22 @@ class _HomePageState extends State<HomePage> {
       _player.open(Media(c.url));
       return;
     }
-    _openVod(c.url, <String>{c.url});
+    unawaited(_openVod(c.url, <String>{c.url}));
+    unawaited(
+      _waitStart().then((bool ok) async {
+        if (ok || token != _playToken || !mounted) return;
+        await _serverAtFault(
+          c.url,
+          token,
+          () {
+            _playToken++;
+            unawaited(_openVod(c.url, <String>{c.url}));
+          },
+          // Só estava demorando, e começou.
+          cancel: () => _player.state.position > const Duration(seconds: 1),
+        );
+      }),
+    );
   }
 
   // ---- retomar de onde parou ----------------------------------------------
@@ -1680,7 +1707,7 @@ class _HomePageState extends State<HomePage> {
     }
     setState(() {
       _episode = null;
-      _playing = null;
+      _title.value = null;
       _playingUrl = null;
       _surprise.start();
     });
@@ -1725,17 +1752,24 @@ class _HomePageState extends State<HomePage> {
   void _setSurpriseOnly(Section? s) {
     _surprise.only.value = s;
     _user?.setPref('surprise.only', s?.name ?? '');
-    if (s != null && _surprise.now.value?.section != s) _surprise.next();
+    if (s != null && _surprise.now.value?.section != s) _surprise.start();
   }
 
   void _onSurpriseEnd(SurpriseEnd why) {
     if (!mounted) return;
     setState(_endSurprise);
-    _toast(switch (why) {
-      SurpriseEnd.idle => tr.surpriseIdle,
-      SurpriseEnd.nothing => tr.surpriseNothing,
-      SurpriseEnd.failing => tr.surpriseFailing,
-    });
+    if (why == SurpriseEnd.failing) {
+      unawaited(_surpriseFailed());
+      return;
+    }
+    _toast(why == SurpriseEnd.idle ? tr.surpriseIdle : tr.surpriseNothing);
+  }
+
+  Future<void> _surpriseFailed() async {
+    final String? url = _db?.sampleItemUrl();
+    final int token = _playToken;
+    if (url != null && await _serverAtFault(url, token, _startSurprise)) return;
+    if (token == _playToken) _toast(tr.surpriseFailing);
   }
 
   /// Fica com o sorteado: segue tocando sem abrir de novo, e passa a valer
@@ -1752,7 +1786,7 @@ class _HomePageState extends State<HomePage> {
         ? p.item.name
         : '${p.item.name} S${two(e.season)}E${two(e.episode)}';
     setState(() {
-      _playing = name;
+      _title.value = name;
       _playingUrl = p.url;
       _episode = e == null
           ? null
@@ -1769,6 +1803,26 @@ class _HomePageState extends State<HomePage> {
     _vodSince = DateTime.now();
     if (fromStart) _restartVod();
   }
+
+  /// Nome do que está tocando, no alto do vídeo; no sorteio quem mostra é a
+  /// faixa dele ([surprise]).
+  Widget _titleBar({Widget? surprise}) => ListenableBuilder(
+    listenable: Listenable.merge(<Listenable>[_title, _surprise.now]),
+    builder: (BuildContext context, Widget? _) {
+      if (_surprise.now.value != null) {
+        return surprise == null ? const SizedBox.shrink() : FitBar(surprise);
+      }
+      return Text(
+        _title.value ?? '',
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: Theme.of(context).textTheme.titleMedium?.copyWith(
+          color: Colors.white,
+          shadows: const <Shadow>[Shadow(blurRadius: 6)],
+        ),
+      );
+    },
+  );
 
   Widget _surpriseBar({bool fullscreen = false}) => SurpriseBar(
     surprise: _surprise,
@@ -1853,6 +1907,10 @@ class _HomePageState extends State<HomePage> {
         }
       }
       if (live.left.isEmpty) {
+        final int token = _playToken;
+        if (await _serverAtFault(live.url, token, () => _reopenLive(live))) {
+          return;
+        }
         _toast(tr.liveNotBack(live.card.name));
         _live = null;
         return;
@@ -1863,7 +1921,9 @@ class _HomePageState extends State<HomePage> {
           versionName(live.left.first.label),
         ),
       );
-      unawaited(_playGroup(live.card, live.left, 0, tried: live.tried));
+      unawaited(
+        _playGroup(live.card, live.left, 0, tried: live.tried, live: true),
+      );
     } finally {
       _recovering = false;
       _lastMove = DateTime.now();
@@ -1889,22 +1949,203 @@ class _HomePageState extends State<HomePage> {
     _prefMarks,
   );
 
+  /// Abre de novo o canal que tocava, na mesma versão.
+  void _reopenLive(
+    ({
+      Channel card,
+      String url,
+      String label,
+      List<ChannelVersion> left,
+      Set<ChannelVersion> tried,
+    })
+    live,
+  ) {
+    if (live.card.isGroup) {
+      bool same(ChannelVersion v) => v.channel.url == live.url;
+      final List<ChannelVersion> all = _playOrder(live.card);
+      unawaited(
+        _playGroup(
+          live.card,
+          <ChannelVersion>[
+            ...all.where(same),
+            ...all.where((ChannelVersion v) => !same(v)),
+          ],
+          0,
+          live: true,
+        ),
+      );
+      return;
+    }
+    _playToken++;
+    _watchLive(live.card, url: live.url, label: live.label);
+    setState(() {
+      _title.value = live.card.name;
+      _playingUrl = live.url;
+    });
+    unawaited(_player.open(Media(live.url)));
+  }
+
+  /// Vê se a culpa é do servidor, e não do canal ou filme de [url]. Caiu:
+  /// para tudo, avisa e, quando ele voltar, chama [resume]. Não entrega nem a
+  /// lista: avisa, e [resume] fica no "Tentar agora". False se
+  /// está tudo bem com ele, ou se [cancel] diz que não precisa mais.
+  Future<bool> _serverAtFault(
+    String url,
+    int token,
+    VoidCallback resume, {
+    bool Function()? cancel,
+  }) async {
+    final Profile? p = _profile;
+    final (bool up, bool refused) = await (
+      serverUp(url),
+      p != null
+          ? listRefused(p.url, allowInsecure: p.allowInsecure)
+          : Future<bool>.value(false),
+    ).wait;
+    if (token != _playToken || !mounted) return true;
+    if (up && !refused || (cancel?.call() ?? false)) return false;
+    if (up) {
+      _showRefused(token, resume);
+    } else {
+      unawaited(_waitServer(url, token, resume));
+    }
+    return true;
+  }
+
+  void _showRefused(int token, VoidCallback resume) {
+    _stopForOutage();
+    final Completer<void> wake = _downWake = Completer<void>();
+    setState(() {
+      _down = (token: token, refused: true);
+      _downChecking = false;
+    });
+    unawaited(
+      wake.future.then((_) {
+        if (token != _playToken || !mounted) return;
+        setState(() => _down = null);
+        resume();
+      }),
+    );
+  }
+
+  void _stopForOutage() {
+    // O aviso toma o lugar do "tentando a versão tal".
+    ScaffoldMessenger.of(context).clearSnackBars();
+    _watchLive(null);
+    _forgetVod();
+    unawaited(_player.stop());
+  }
+
+  Future<void> _waitServer(String url, int token, VoidCallback resume) async {
+    _stopForOutage();
+    // Depois de meia hora desiste: não volta a tocar sozinho de madrugada.
+    final DateTime end = DateTime.now().add(const Duration(minutes: 30));
+    int secs = 10;
+    while (DateTime.now().isBefore(end)) {
+      setState(() {
+        _down = (token: token, refused: false);
+        _downChecking = false;
+      });
+      final Completer<void> wake = _downWake = Completer<void>();
+      await Future.any(<Future<void>>[
+        wake.future,
+        Future<void>.delayed(Duration(seconds: secs)),
+      ]);
+      if (token != _playToken || !mounted) return;
+      setState(() => _downChecking = true);
+      final bool up = await serverUp(url);
+      if (token != _playToken || !mounted) return;
+      if (up) {
+        setState(() => _down = null);
+        resume();
+        return;
+      }
+      secs = min(60, secs * 2);
+    }
+    _giveUpServer();
+  }
+
+  void _giveUpServer() {
+    _playToken++;
+    setState(() {
+      _down = null;
+      _title.value = null;
+      _playingUrl = null;
+    });
+  }
+
+  Widget _outageCard({required bool refused}) => Card(
+    child: Padding(
+      padding: const EdgeInsets.all(20),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 380),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            Icon(
+              refused ? Icons.lock_outline : Icons.cloud_off_outlined,
+              size: 36,
+              color: Theme.of(context).colorScheme.primary,
+            ),
+            const SizedBox(height: 8),
+            Text(
+              refused ? tr.accessOff : tr.serverDown,
+              textAlign: TextAlign.center,
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
+            const SizedBox(height: 4),
+            Text(
+              refused
+                  ? tr.accessOffText
+                  : tr.serverDownText(_title.value ?? tr.surprise),
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 14),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              alignment: WrapAlignment.center,
+              children: <Widget>[
+                FilledButton.icon(
+                  icon: const Icon(Icons.refresh),
+                  label: Text(tr.serverTryNow),
+                  onPressed: _downChecking
+                      ? null
+                      : () {
+                          final Completer<void>? w = _downWake;
+                          if (w != null && !w.isCompleted) w.complete();
+                        },
+                ),
+                TextButton(onPressed: _giveUpServer, child: Text(tr.cancel)),
+              ],
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
+
+  // Quantas versões seguidas pode tentar sozinho sem nenhuma abrir.
+  static const int _maxVersionFailures = 3;
+
   /// Toca a versão [i] de [order]; se ela não começar, tenta a próxima
-  /// sozinha.
+  /// sozinha, até [_maxVersionFailures] seguidas ([failures]).
   Future<void> _playGroup(
     Channel card,
     List<ChannelVersion> order,
     int i, {
     Set<ChannelVersion> tried = const <ChannelVersion>{},
+    int failures = 0,
+    bool? live,
   }) async {
     final int token = ++_playToken;
     final ChannelVersion v = order[i];
     _live = null;
     // Filmes: trocar sozinho poderia mudar de dublado para legendado; o app
     // pergunta. Canais ao vivo: as versões são o mesmo sinal, troca sozinho.
-    final bool ask = _section != Section.live;
+    final bool ask = !(live ?? _section == Section.live);
     setState(() {
-      _playing = '${card.name} · ${versionName(v.label)}';
+      _title.value = '${card.name} · ${versionName(v.label)}';
       _playingUrl = card.url;
     });
     final Future<bool> started = _waitStart();
@@ -1937,8 +2178,22 @@ class _HomePageState extends State<HomePage> {
       for (final ChannelVersion x in order)
         if (!done.contains(x)) x,
     ];
-    if (left.isEmpty) {
-      _toast(tr.noVersionOpened(card.name));
+    if (left.isEmpty || !ask && failures + 1 >= _maxVersionFailures) {
+      // Versão que falha é comum. Só quando nenhuma abre vale perguntar se o
+      // problema é o servidor.
+      if (await _serverAtFault(
+        v.channel.url,
+        token,
+        () => unawaited(_playGroup(card, _playOrder(card), 0, live: !ask)),
+      )) {
+        return;
+      }
+      unawaited(_player.stop());
+      _toast(
+        left.isEmpty
+            ? tr.noVersionOpened(card.name)
+            : tr.liveNotBack(card.name),
+      );
       return;
     }
     if (!ask) {
@@ -1948,7 +2203,14 @@ class _HomePageState extends State<HomePage> {
           versionName(left.first.label),
         ),
       );
-      await _playGroup(card, left, 0, tried: done);
+      await _playGroup(
+        card,
+        left,
+        0,
+        tried: done,
+        failures: failures + 1,
+        live: true,
+      );
       return;
     }
     final ChannelVersion? next = await showDialog<ChannelVersion>(
@@ -1984,6 +2246,7 @@ class _HomePageState extends State<HomePage> {
       <ChannelVersion>[next, ...left.where((ChannelVersion x) => x != next)],
       0,
       tried: done,
+      live: false,
     );
   }
 
@@ -2111,9 +2374,7 @@ class _HomePageState extends State<HomePage> {
                   ),
                 )
               : null,
-          title: Text(
-            _playing ?? 'Bukanero${cur == null ? '' : ' · ${cur.name}'}',
-          ),
+          title: Text('Bukanero${cur == null ? '' : ' · ${cur.name}'}'),
           actions: <Widget>[
             IconButton(
               tooltip: _listBusy ? tr.updatingList : tr.refreshListBackground,
@@ -2327,7 +2588,10 @@ class _HomePageState extends State<HomePage> {
                     child: PlayerView(
                       controller: _video,
                       videoKey: _videoKey,
-                      fullscreenBar: _surpriseBar(fullscreen: true),
+                      topBar: _titleBar(),
+                      fullscreenBar: _titleBar(
+                        surprise: _surpriseBar(fullscreen: true),
+                      ),
                       episodeMode: _episode != null,
                       onPrevious: (_episode != null && _episode!.i > 0)
                           ? () => _stepEpisode(-1)
@@ -2353,9 +2617,12 @@ class _HomePageState extends State<HomePage> {
                     right: 12,
                     child: _surpriseBar(),
                   ),
+                  if (_down case final ({int token, bool refused}) d
+                      when d.token == _playToken)
+                    Center(child: _outageCard(refused: d.refused)),
                   if (_perf.running)
                     Positioned(
-                      top: 8,
+                      top: 56,
                       left: 8,
                       child: PerfOverlay(monitor: _perf),
                     ),
@@ -2503,8 +2770,9 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
-  Widget _sectionPicker() {
+  Widget _sectionPicker({bool expanded = false}) {
     return SectionSwitch(
+      expanded: expanded,
       selected: _section,
       onChanged: (Section s) => setState(() {
         _section = s;
@@ -2693,39 +2961,63 @@ class _HomePageState extends State<HomePage> {
     );
 
     final String? group = _group;
+    final Widget category = CategoryButton(
+      label: group == favoritesGroup
+          ? tr.favorites
+          : (group ?? tr.allCategories),
+      count: group == favoritesGroup
+          ? items.length
+          : (group == null
+                ? counts.values.fold<int>(0, (int a, int b) => a + b)
+                : counts[group]),
+      onPressed: () => _pickCategory(groups, counts),
+    );
+    final Widget expand = IconButton.filledTonal(
+      tooltip: _wide ? tr.shrinkList : tr.expandList,
+      icon: Icon(_wide ? Icons.close_fullscreen : Icons.open_in_full),
+      onPressed: () => setState(() => _wide = !_wide),
+    );
     return Column(
       children: <Widget>[
         Padding(
           padding: const EdgeInsets.fromLTRB(8, 8, 8, 0),
-          child: Row(
-            children: <Widget>[
-              _sectionPicker(),
-              const SizedBox(width: 8),
-              Expanded(
-                child: CategoryButton(
-                  label: group == favoritesGroup
-                      ? tr.favorites
-                      : (group ?? tr.allCategories),
-                  count: group == favoritesGroup
-                      ? items.length
-                      : (group == null
-                            ? counts.values.fold<int>(
-                                0,
-                                (int a, int b) => a + b,
-                              )
-                            : counts[group]),
-                  onPressed: () => _pickCategory(groups, counts),
-                ),
-              ),
-              const SizedBox(width: 4),
-              _sortMenu(),
-              const SizedBox(width: 4),
-              IconButton.filledTonal(
-                tooltip: _wide ? tr.shrinkList : tr.expandList,
-                icon: Icon(_wide ? Icons.close_fullscreen : Icons.open_in_full),
-                onPressed: () => setState(() => _wide = !_wide),
-              ),
-            ],
+          child: LayoutBuilder(
+            builder: (BuildContext context, BoxConstraints c) {
+              const Widget gap = SizedBox(width: 4);
+              // Lista ao lado do vídeo: seções e categoria têm uma linha cada,
+              // senão os nomes não cabem. Ampliada, tudo numa só.
+              return c.maxWidth < 680
+                  ? Column(
+                      children: <Widget>[
+                        Row(
+                          children: <Widget>[
+                            Expanded(child: _sectionPicker(expanded: true)),
+                            gap,
+                            expand,
+                          ],
+                        ),
+                        const SizedBox(height: 8),
+                        Row(
+                          children: <Widget>[
+                            Expanded(child: category),
+                            gap,
+                            _sortMenu(),
+                          ],
+                        ),
+                      ],
+                    )
+                  : Row(
+                      children: <Widget>[
+                        _sectionPicker(),
+                        const SizedBox(width: 8),
+                        Expanded(child: category),
+                        gap,
+                        _sortMenu(),
+                        gap,
+                        expand,
+                      ],
+                    );
+            },
           ),
         ),
         Padding(

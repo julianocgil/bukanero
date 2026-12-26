@@ -5,7 +5,7 @@ import 'package:flutter/material.dart';
 
 import '../data/epg.dart';
 import '../domain/channel.dart';
-import '../domain/section.dart';
+import '../domain/search_key.dart';
 import 'category_picker.dart';
 import 'cover_image.dart';
 import '../l10n/tr.dart';
@@ -181,14 +181,14 @@ class _GuidePageState extends State<_GuidePage> {
   }
 
   List<_GuideRow> get _visible {
-    final String q = normalize(_query.trim());
+    final String q = searchKey(_query.trim());
     return <_GuideRow>[
       for (final _GuideRow r in _all)
         if (_inGroup(r.channel) &&
             (q.isEmpty ||
-                normalize(r.channel.name).contains(q) ||
+                searchKey(r.channel.name).contains(q) ||
                 r.programmes.any(
-                  (Programme p) => normalize(p.title).contains(q),
+                  (Programme p) => searchKey(p.title).contains(q),
                 )))
           r,
     ];

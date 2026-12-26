@@ -893,4 +893,25 @@ class AppLocalizationsPt extends AppLocalizations {
   String surpriseSeconds(int n) {
     return '$n s';
   }
+
+  @override
+  String get surprisePrevious => 'Voltar ao anterior';
+
+  @override
+  String get serverDown => 'Servidor fora do ar';
+
+  @override
+  String serverDownText(String name) {
+    return 'O servidor da lista (ou a sua internet) não responde. Quando voltar, $name abre sozinho.';
+  }
+
+  @override
+  String get serverTryNow => 'Tentar agora';
+
+  @override
+  String get accessOff => 'O servidor não liberou a sua lista';
+
+  @override
+  String get accessOffText =>
+      'Ele responde, mas recusou até a lista, então não é um problema só deste canal. Confira o seu acesso com quem fornece a lista.';
 }

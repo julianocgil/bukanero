@@ -1593,6 +1593,42 @@ abstract class AppLocalizations {
   /// In pt, this message translates to:
   /// **'{n} s'**
   String surpriseSeconds(int n);
+
+  /// No description provided for @surprisePrevious.
+  ///
+  /// In pt, this message translates to:
+  /// **'Voltar ao anterior'**
+  String get surprisePrevious;
+
+  /// No description provided for @serverDown.
+  ///
+  /// In pt, this message translates to:
+  /// **'Servidor fora do ar'**
+  String get serverDown;
+
+  /// No description provided for @serverDownText.
+  ///
+  /// In pt, this message translates to:
+  /// **'O servidor da lista (ou a sua internet) não responde. Quando voltar, {name} abre sozinho.'**
+  String serverDownText(String name);
+
+  /// No description provided for @serverTryNow.
+  ///
+  /// In pt, this message translates to:
+  /// **'Tentar agora'**
+  String get serverTryNow;
+
+  /// No description provided for @accessOff.
+  ///
+  /// In pt, this message translates to:
+  /// **'O servidor não liberou a sua lista'**
+  String get accessOff;
+
+  /// No description provided for @accessOffText.
+  ///
+  /// In pt, this message translates to:
+  /// **'Ele responde, mas recusou até a lista, então não é um problema só deste canal. Confira o seu acesso com quem fornece a lista.'**
+  String get accessOffText;
 }
 
 class _AppLocalizationsDelegate

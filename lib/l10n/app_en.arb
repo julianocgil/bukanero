@@ -247,5 +247,11 @@
   "surpriseAll": "All",
   "surpriseChannels": "Channels",
   "surpriseTime": "Time on each suggestion",
-  "surpriseSeconds": "{n} s"
+  "surpriseSeconds": "{n} s",
+  "surprisePrevious": "Back to the previous one",
+  "serverDown": "Server is down",
+  "serverDownText": "The playlist server (or your internet) is not responding. When it comes back, {name} opens by itself.",
+  "serverTryNow": "Try now",
+  "accessOff": "The server refused your playlist",
+  "accessOffText": "It responds, but refused even the playlist, so this is not just this channel. Check your access with your playlist provider."
 }

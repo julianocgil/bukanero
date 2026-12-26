@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../domain/section.dart';
+import '../domain/search_key.dart';
 import 'item_views.dart';
 import '../l10n/tr.dart';
 
@@ -148,11 +148,11 @@ class _CategoryPanelState extends State<_CategoryPanel> {
   String _query = '';
 
   List<String> get _visible {
-    final String q = normalize(_query.trim());
+    final String q = searchKey(_query.trim());
     if (q.isEmpty) return widget.groups;
     return <String>[
       for (final String g in widget.groups)
-        if (normalize(g).contains(q)) g,
+        if (searchKey(g).contains(q)) g,
     ];
   }
 

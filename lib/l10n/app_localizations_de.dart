@@ -897,4 +897,25 @@ class AppLocalizationsDe extends AppLocalizations {
   String surpriseSeconds(int n) {
     return '$n s';
   }
+
+  @override
+  String get surprisePrevious => 'Zurück zum vorherigen';
+
+  @override
+  String get serverDown => 'Server nicht erreichbar';
+
+  @override
+  String serverDownText(String name) {
+    return 'Der Server der Liste (oder dein Internet) antwortet nicht. Sobald er wieder da ist, öffnet sich $name von selbst.';
+  }
+
+  @override
+  String get serverTryNow => 'Jetzt versuchen';
+
+  @override
+  String get accessOff => 'Der Server hat deine Liste abgelehnt';
+
+  @override
+  String get accessOffText =>
+      'Er antwortet, hat aber sogar die Liste abgelehnt. Es liegt also nicht nur an diesem Sender. Prüfe deinen Zugang beim Anbieter der Liste.';
 }

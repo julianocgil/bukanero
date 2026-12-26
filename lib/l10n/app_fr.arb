@@ -247,5 +247,11 @@
   "surpriseAll": "Tout",
   "surpriseChannels": "Chaînes",
   "surpriseTime": "Durée de chaque suggestion",
-  "surpriseSeconds": "{n} s"
+  "surpriseSeconds": "{n} s",
+  "surprisePrevious": "Revenir au précédent",
+  "serverDown": "Serveur hors service",
+  "serverDownText": "Le serveur de la liste (ou votre connexion) ne répond pas. À son retour, {name} s'ouvrira tout seul.",
+  "serverTryNow": "Réessayer maintenant",
+  "accessOff": "Le serveur a refusé votre liste",
+  "accessOffText": "Il répond, mais a refusé même la liste : ce n'est donc pas seulement cette chaîne. Vérifiez votre accès auprès du fournisseur de la liste."
 }

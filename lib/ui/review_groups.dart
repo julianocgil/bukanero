@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../data/groups_db.dart';
-import '../domain/section.dart';
+import '../domain/search_key.dart';
 import '../l10n/tr.dart';
 
 /// Lista os grupos juntados só por nome e imagem (os que podem errar),
@@ -40,12 +40,12 @@ class _ReviewDialogState extends State<_ReviewDialog> {
   @override
   Widget build(BuildContext context) {
     final ThemeData t = Theme.of(context);
-    final String q = normalize(_query.trim());
+    final String q = searchKey(_query.trim());
     final List<GroupReview> list = q.isEmpty
         ? widget.groups
         : <GroupReview>[
             for (final GroupReview g in widget.groups)
-              if (normalize(g.name).contains(q)) g,
+              if (searchKey(g.name).contains(q)) g,
           ];
     final Size screen = MediaQuery.sizeOf(context);
     return AlertDialog(

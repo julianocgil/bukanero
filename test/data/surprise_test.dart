@@ -116,6 +116,49 @@ http://s/series/u/p/11.mp4
     expect(only(Section.live), film);
   });
 
+  test('anterior volta no ponto, próximo refaz o caminho', () {
+    final SurpriseHistory h = SurpriseHistory();
+    bool all(SurprisePick _) => true;
+    final SurpriseSource s = source();
+    final List<SurprisePick> p = <SurprisePick>[
+      for (int i = 0; i < 3; i++) s.draw()!,
+    ];
+    expect(h.hasPrevious, isFalse);
+    h.add(p[0]);
+    expect(h.hasPrevious, isFalse);
+    h.leave(const Duration(minutes: 20));
+    expect(h.forward(all), isNull);
+    // O segundo ainda está abrindo: "Anterior" já volta ao primeiro.
+    expect(h.hasPrevious, isTrue);
+    expect(h.back(all), p[0]);
+    expect(h.position(p[0]), const Duration(minutes: 20));
+    h
+      ..leave(const Duration(minutes: 21))
+      ..add(p[1])
+      ..leave(Duration.zero)
+      ..add(p[2])
+      ..leave(Duration.zero);
+    expect(h.back(all), p[1]);
+    h.leave(Duration.zero);
+    expect(h.back(all), p[0]);
+    expect(h.hasPrevious, isFalse);
+    expect(h.forward(all), p[1]);
+    // Não abriu mais: sai, e o próximo é o terceiro; depois, sorteio.
+    h.failed();
+    expect(h.forward(all), p[2]);
+    expect(h.forward(all), isNull);
+    // Ocultado depois de passar: pula.
+    expect(h.back((SurprisePick x) => x != p[2]), p[0]);
+  });
+
+  test('o que foi ocultado depois não volta', () {
+    final SurpriseSource s = source();
+    final SurprisePick film = s.draw(Section.movies)!;
+    expect(s.stillAllowed(film), isTrue);
+    user.setGroupHidden(Section.movies, 'Filmes | Drama', hidden: true);
+    expect(s.stillAllowed(film), isFalse);
+  });
+
   test('favoritas limitam o sorteio; ocultar depois vale na hora', () {
     user
       ..setSurpriseGroups(Section.live, const <String>{})

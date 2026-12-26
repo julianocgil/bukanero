@@ -95,6 +95,11 @@ class SurpriseSource {
     }..removeWhere((Section _, List<String> g) => g.isEmpty);
   }
 
+  /// [p], já sorteado antes, ainda pode tocar? (o usuário pode ter ocultado)
+  bool stillAllowed(SurprisePick p) =>
+      !user.hiddenGroups(p.section).contains(p.item.group ?? '') &&
+      !user.hiddenItems(p.section, p.item.group ?? '').contains(p.item.name);
+
   /// Seção, categoria e item, cada um sorteado por igual (senão a categoria
   /// maior ganharia sempre). null se não há nada para sortear.
   SurprisePick? draw([Section? only]) {
@@ -137,4 +142,85 @@ class SurpriseSource {
     }
     return null;
   }
+}
+
+/// O que o "Me surpreenda" já mostrou, para o "Anterior" (e o "Próximo"
+/// depois dele). Só entra o que chegou a ter imagem.
+class SurpriseHistory {
+  static const int _max = 50;
+
+  final List<SurprisePick> _seen = <SurprisePick>[];
+  final Map<SurprisePick, Duration> _at = <SurprisePick, Duration>{};
+  int _i = -1;
+  // O da vez é o _seen[_i]; false enquanto um sorteado novo abre.
+  bool _here = false;
+
+  bool get hasPrevious => _here ? _i > 0 : _i >= 0;
+
+  /// Onde [p] estava quando saiu; null se nunca passou.
+  Duration? position(SurprisePick p) => _at[p];
+
+  /// Um sorteado novo abriu.
+  void add(SurprisePick p) {
+    dropForward();
+    _seen.add(p);
+    if (_seen.length > _max) _at.remove(_seen.removeAt(0));
+    _i = _seen.length - 1;
+    _here = true;
+  }
+
+  /// O da vez vai sair, em [at].
+  void leave(Duration at) {
+    if (_here) _at[_seen[_i]] = at;
+  }
+
+  /// O anterior que ainda pode tocar ([ok]: não foi ocultado depois).
+  SurprisePick? back(bool Function(SurprisePick p) ok) {
+    if (_here) _i--;
+    while (_i >= 0) {
+      if (ok(_seen[_i])) return _enter();
+      _remove(_i--);
+    }
+    _here = false;
+    return null;
+  }
+
+  /// O seguinte, para quem voltou; null = hora de sortear.
+  SurprisePick? forward(bool Function(SurprisePick p) ok) {
+    while (_i + 1 < _seen.length) {
+      _i++;
+      if (ok(_seen[_i])) return _enter();
+      _remove(_i--);
+    }
+    _here = false;
+    return null;
+  }
+
+  /// O da vez não abriu mais: sai da lista.
+  void failed() {
+    if (!_here) return;
+    _remove(_i--);
+    _here = false;
+  }
+
+  /// Esquece os seguintes: o próximo é sorteado.
+  void dropForward() {
+    while (_seen.length > _i + 1) {
+      _remove(_seen.length - 1);
+    }
+  }
+
+  void clear() {
+    _seen.clear();
+    _at.clear();
+    _i = -1;
+    _here = false;
+  }
+
+  SurprisePick _enter() {
+    _here = true;
+    return _seen[_i];
+  }
+
+  void _remove(int i) => _at.remove(_seen.removeAt(i));
 }

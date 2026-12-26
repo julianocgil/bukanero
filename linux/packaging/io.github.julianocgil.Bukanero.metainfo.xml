@@ -89,6 +89,16 @@
   </supports>
 
   <releases>
+    <release version="0.9.7" date="2026-12-26">
+      <description>
+        <ul>
+          <li>Search ignores accents: "zodiaco" finds "Zodíaco"</li>
+          <li>When the server is down or refuses the playlist, Bukanero says so instead of trying every version of the channel</li>
+          <li>Surprise me: button to go back to the previous suggestion</li>
+          <li>The name of what is playing appears inside the player, also in full screen</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.9.6" date="2026-12-26">
       <description>
         <ul>

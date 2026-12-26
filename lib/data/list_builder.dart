@@ -1,6 +1,7 @@
 import 'dart:isolate';
 
 import '../domain/channel.dart';
+import '../domain/search_key.dart';
 import '../domain/section.dart';
 import '../domain/sort_mode.dart';
 import 'catalog_db.dart';
@@ -110,10 +111,10 @@ List<Channel> _plainList(ListRequest r, CatalogDb db, SeriesDb? sdb) {
         : db.itemsByUrls(r.section, <String>[
             for (final (String u, _) in favs) u,
           ]);
-    final String q = normalize(r.query.trim());
+    final String q = searchKey(r.query.trim());
     return q.isEmpty
         ? items
-        : items.where((Channel c) => normalize(c.name).contains(q)).toList();
+        : items.where((Channel c) => searchKey(c.name).contains(q)).toList();
   }
 
   final String? group = r.group;

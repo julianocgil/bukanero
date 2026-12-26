@@ -15,6 +15,7 @@ class SurprisePlayer {
   SurprisePlayer({
     required this.player,
     required this.draw,
+    required this.allowed,
     required this.lastActivity,
     required this.onEnd,
     required this.clip,
@@ -22,6 +23,9 @@ class SurprisePlayer {
 
   final Player player;
   final SurprisePick? Function() draw;
+
+  /// Um já mostrado ainda pode voltar (não foi ocultado depois).
+  final bool Function(SurprisePick p) allowed;
 
   /// Último movimento do usuário: sem ninguém há [_idleLimit], para (o
   /// sorteio ocupa uma tela do plano).
@@ -44,6 +48,7 @@ class SurprisePlayer {
   /// Já com imagem (dá para continuar assistindo).
   final ValueNotifier<bool> ready = ValueNotifier<bool>(false);
 
+  final SurpriseHistory _history = SurpriseHistory();
   final Random _rnd = Random();
   // Muda a cada início, pulo ou parada: o que era de antes para sozinho.
   int _token = 0;
@@ -51,19 +56,37 @@ class SurprisePlayer {
 
   bool get active => _on;
 
+  bool get hasPrevious => _history.hasPrevious;
+
+  /// Começa por um sorteado novo.
   void start() {
+    _leave();
+    _history.dropForward();
     _on = true;
     unawaited(_run(++_token));
   }
 
   void next() {
-    if (_on) start();
+    if (_on) unawaited(_run(++_token));
+  }
+
+  /// Volta ao anterior, no ponto em que ele estava.
+  void previous() {
+    if (_on && hasPrevious) unawaited(_run(++_token, back: true));
+  }
+
+  /// Outra lista: o que passou não vale mais.
+  void forget() => _history.clear();
+
+  void _leave() {
+    if (ready.value) _history.leave(player.state.position);
   }
 
   /// Para de sortear e devolve o que estava tocando. O vídeo continua: quem
   /// chama decide se fica com ele, troca ou para.
   SurprisePick? stop() {
     final SurprisePick? p = now.value;
+    _leave();
     _on = false;
     _token++;
     now.value = null;
@@ -79,24 +102,32 @@ class SurprisePlayer {
     only.dispose();
   }
 
-  Future<void> _run(int token) async {
+  Future<void> _run(int token, {bool back = false}) async {
     int failures = 0;
+    bool goBack = back;
     while (token == _token) {
       if (DateTime.now().difference(lastActivity()) > _idleLimit) {
         return _end(SurpriseEnd.idle);
       }
-      final SurprisePick? p = draw();
+      _leave();
+      final SurprisePick? seen = goBack
+          ? _history.back(allowed)
+          : _history.forward(allowed);
+      goBack = false;
+      final SurprisePick? p = seen ?? draw();
       if (p == null) return _end(SurpriseEnd.nothing);
       ready.value = false;
       now.value = p;
       final bool ok = await _open(p, token);
       if (token != _token) return;
       if (!ok) {
+        _history.failed();
         if (++failures >= _maxFailures) return _end(SurpriseEnd.failing);
         await Future<void>.delayed(const Duration(seconds: 1));
         continue;
       }
       failures = 0;
+      if (seen == null) _history.add(p);
       ready.value = true;
       await _watch(token);
     }
@@ -108,11 +139,16 @@ class SurprisePlayer {
     onEnd(why);
   }
 
-  /// Abre [p] (filme e episódio entre 20% e 30%). False se não abriu, ou se
+  /// Abre [p] (filme e episódio entre 20% e 30%, ou onde estava se já
+  /// passou). False se não abriu, ou se
   /// o servidor não deixou começar do meio.
   Future<bool> _open(SurprisePick p, int token) async {
     final bool vod = p.section != Section.live;
-    final int percent = 20 + _rnd.nextInt(11);
+    final Duration? at = _history.position(p);
+    // Volta uns segundos, para pegar o fio.
+    final String from = at == null
+        ? '${20 + _rnd.nextInt(11)}%'
+        : '${max(0, at.inSeconds - 3)}';
     bool failed = false;
     StreamSubscription<String>? err;
     try {
@@ -122,7 +158,7 @@ class SurprisePlayer {
       await player.stop().timeout(const Duration(seconds: 3));
       await Future<void>.delayed(const Duration(milliseconds: 300));
       if (token != _token) return false;
-      await np.setProperty('start', vod ? '$percent%' : 'none');
+      await np.setProperty('start', vod ? from : 'none');
       if (token != _token) {
         await np.setProperty('start', 'none');
         return false;

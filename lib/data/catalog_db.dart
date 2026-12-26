@@ -5,13 +5,14 @@ import 'dart:isolate';
 import 'package:sqlite3/sqlite3.dart';
 
 import '../domain/channel.dart';
+import '../domain/search_key.dart';
 import '../domain/section.dart';
 import '../domain/sort_mode.dart';
 import '../domain/stream_id.dart';
 import 'epg.dart';
 import 'm3u/m3u_parser.dart';
 
-const int _schemaVersion = 5;
+const int _schemaVersion = 6;
 
 String _stamp(String path) {
   final FileStat s = File(path).statSync();
@@ -102,7 +103,7 @@ Future<void> importCatalog(String m3uPath, String dbPath) {
           classify(c).index,
           c.group ?? '(sem grupo)',
           c.name,
-          normalize(c.name),
+          searchKey(c.name),
           c.url,
           c.logo,
           c.tvgId,
@@ -231,12 +232,12 @@ class CatalogDb {
     final ResultSet rs = _db.select(
       'SELECT i.id AS id, i.name AS name, i.url AS url, i.logo AS logo, '
       'i.tvg_id AS tvg_id, $_rating AS rating, $_year AS year FROM items i $_join '
-      'WHERE i.section = ? AND i.grp = ? AND i.name LIKE ? ESCAPE ? '
+      'WHERE i.section = ? AND i.grp = ? AND i.nkey LIKE ? ESCAPE ? '
       'ORDER BY ${_orderBy(_eff)} LIMIT ?',
       <Object?>[
         s.index,
         group,
-        '%${_escapeLike(query)}%',
+        '%${_escapeLike(searchKey(query))}%',
         r'\',
         if (limit == null) -1 else limit + exclude.length,
       ],
@@ -273,7 +274,7 @@ class CatalogDb {
   }) {
     // Sem limite, uma consulta só (OFFSET reordena tudo a cada bloco).
     final int batch = limit == null ? -1 : 2000;
-    final String like = '%${_escapeLike(query)}%';
+    final String like = '%${_escapeLike(searchKey(query))}%';
     final List<Channel> out = <Channel>[];
     int offset = 0;
     while (limit == null || out.length < limit) {
@@ -281,7 +282,7 @@ class CatalogDb {
         'SELECT i.id AS id, i.grp AS grp, i.name AS name, i.url AS url, '
         'i.logo AS logo, i.tvg_id AS tvg_id, $_rating AS rating, $_year AS year '
         'FROM items i $_join '
-        'WHERE i.section = ? AND i.name LIKE ? ESCAPE ? '
+        'WHERE i.section = ? AND i.nkey LIKE ? ESCAPE ? '
         'ORDER BY ${_orderBy(_eff)} LIMIT ? OFFSET ?',
         <Object?>[s.index, like, r'\', batch, offset],
       );

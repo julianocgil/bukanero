@@ -247,5 +247,11 @@
   "surpriseAll": "Alles",
   "surpriseChannels": "Sender",
   "surpriseTime": "Dauer pro Vorschlag",
-  "surpriseSeconds": "{n} s"
+  "surpriseSeconds": "{n} s",
+  "surprisePrevious": "Zurück zum vorherigen",
+  "serverDown": "Server nicht erreichbar",
+  "serverDownText": "Der Server der Liste (oder dein Internet) antwortet nicht. Sobald er wieder da ist, öffnet sich {name} von selbst.",
+  "serverTryNow": "Jetzt versuchen",
+  "accessOff": "Der Server hat deine Liste abgelehnt",
+  "accessOffText": "Er antwortet, hat aber sogar die Liste abgelehnt. Es liegt also nicht nur an diesem Sender. Prüfe deinen Zugang beim Anbieter der Liste."
 }

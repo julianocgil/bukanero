@@ -711,5 +711,18 @@
         "type": "int"
       }
     }
-  }
+  },
+  "surprisePrevious": "Voltar ao anterior",
+  "serverDown": "Servidor fora do ar",
+  "serverDownText": "O servidor da lista (ou a sua internet) não responde. Quando voltar, {name} abre sozinho.",
+  "serverTryNow": "Tentar agora",
+  "@serverDownText": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "accessOff": "O servidor não liberou a sua lista",
+  "accessOffText": "Ele responde, mas recusou até a lista, então não é um problema só deste canal. Confira o seu acesso com quem fornece a lista."
 }
