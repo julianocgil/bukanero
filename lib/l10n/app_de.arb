@@ -173,10 +173,7 @@
   "refreshListNow": "Liste jetzt aktualisieren",
   "refreshGuideNow": "Programm jetzt aktualisieren",
   "repeatedVersions": "Doppelte Versionen",
-  "display": "Anzeige",
   "showHidden": "Ausgeblendete Einträge zeigen",
-  "perfMonitor": "Leistungsmonitor (FPS)",
-  "perfMonitorSubtitle": "Anzeige über dem Video und Verlauf in desempenho.csv",
   "profileSection": "Profil",
   "editCurrentProfile": "Aktuelles Profil bearbeiten",
   "perfLogAt": "Verlauf wird in {path} gespeichert",
@@ -240,7 +237,7 @@
   "surpriseNext": "Weiter",
   "surpriseCategories": "Kategorien für Überrasch mich auswählen",
   "surpriseAskTitle": "Was magst du am liebsten?",
-  "surpriseAskText": "Solange du nichts auswählst, spielt Überrasch mich eine Minute von etwas Zufälligem aus diesen Kategorien. Ausgeblendete und sexuelle Inhalte kommen nie vor.",
+  "surpriseAskText": "Solange du nichts auswählst, spielt Überrasch mich zufällige Ausschnitte aus diesen Kategorien. Ausgeblendete und sexuelle Inhalte kommen nie vor.",
   "surpriseAny": "Egal was",
   "surpriseStart": "Fertig",
   "surpriseIdle": "Überrasch mich beendet: 15 Minuten keine Aktivität.",
@@ -248,5 +245,7 @@
   "surpriseFailing": "Überrasch mich beendet: Mehrere hintereinander ließen sich nicht öffnen.",
   "resumedAt": "Fortgesetzt bei {time}",
   "surpriseAll": "Alles",
-  "surpriseChannels": "Sender"
+  "surpriseChannels": "Sender",
+  "surpriseTime": "Dauer pro Vorschlag",
+  "surpriseSeconds": "{n} s"
 }

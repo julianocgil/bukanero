@@ -618,17 +618,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get repeatedVersions => 'Versiones repetidas';
 
   @override
-  String get display => 'Visualización';
-
-  @override
   String get showHidden => 'Mostrar elementos ocultos';
-
-  @override
-  String get perfMonitor => 'Monitor de rendimiento (FPS)';
-
-  @override
-  String get perfMonitorSubtitle =>
-      'Panel sobre el video e historial en desempenho.csv';
 
   @override
   String get profileSection => 'Perfil';
@@ -864,7 +854,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get surpriseAskText =>
-      'Mientras no eliges nada, Sorpréndeme reproduce un minuto de algo al azar de estas categorías. Las ocultas y las de contenido sexual nunca entran.';
+      'Mientras no eliges nada, Sorpréndeme reproduce fragmentos al azar de estas categorías. Las ocultas y las de contenido sexual nunca entran.';
 
   @override
   String get surpriseAny => 'Vale todo';
@@ -893,4 +883,12 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get surpriseChannels => 'Canales';
+
+  @override
+  String get surpriseTime => 'Tiempo en cada sugerencia';
+
+  @override
+  String surpriseSeconds(int n) {
+    return '$n s';
+  }
 }

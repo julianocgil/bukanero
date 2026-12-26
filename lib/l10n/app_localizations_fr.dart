@@ -621,17 +621,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get repeatedVersions => 'Versions répétées';
 
   @override
-  String get display => 'Affichage';
-
-  @override
   String get showHidden => 'Afficher les éléments masqués';
-
-  @override
-  String get perfMonitor => 'Moniteur de performances (FPS)';
-
-  @override
-  String get perfMonitorSubtitle =>
-      'Panneau sur la vidéo et historique dans desempenho.csv';
 
   @override
   String get profileSection => 'Profil';
@@ -871,7 +861,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get surpriseAskText =>
-      'Tant que vous n\'avez rien choisi, Surprends-moi lit une minute de quelque chose au hasard dans ces catégories. Les catégories masquées et le contenu sexuel n\'y figurent jamais.';
+      'Tant que vous n\'avez rien choisi, Surprends-moi lit des extraits au hasard de ces catégories. Les catégories masquées et le contenu sexuel n\'y figurent jamais.';
 
   @override
   String get surpriseAny => 'Peu importe';
@@ -901,4 +891,12 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get surpriseChannels => 'Chaînes';
+
+  @override
+  String get surpriseTime => 'Durée de chaque suggestion';
+
+  @override
+  String surpriseSeconds(int n) {
+    return '$n s';
+  }
 }

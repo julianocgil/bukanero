@@ -616,17 +616,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get repeatedVersions => 'Repeated versions';
 
   @override
-  String get display => 'Display';
-
-  @override
   String get showHidden => 'Show hidden items';
-
-  @override
-  String get perfMonitor => 'Performance monitor (FPS)';
-
-  @override
-  String get perfMonitorSubtitle =>
-      'Panel over the video and history in desempenho.csv';
 
   @override
   String get profileSection => 'Profile';
@@ -863,7 +853,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get surpriseAskText =>
-      'While you haven\'t picked anything, Surprise me plays a minute of something random from these categories. Hidden ones and sexual content are never included.';
+      'While you haven\'t picked anything, Surprise me plays random clips from these categories. Hidden ones and sexual content are never included.';
 
   @override
   String get surpriseAny => 'Anything goes';
@@ -893,4 +883,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get surpriseChannels => 'Channels';
+
+  @override
+  String get surpriseTime => 'Time on each suggestion';
+
+  @override
+  String surpriseSeconds(int n) {
+    return '$n s';
+  }
 }

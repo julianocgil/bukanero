@@ -1144,29 +1144,11 @@ abstract class AppLocalizations {
   /// **'Versões repetidas'**
   String get repeatedVersions;
 
-  /// No description provided for @display.
-  ///
-  /// In pt, this message translates to:
-  /// **'Exibição'**
-  String get display;
-
   /// No description provided for @showHidden.
   ///
   /// In pt, this message translates to:
   /// **'Mostrar itens ocultos'**
   String get showHidden;
-
-  /// No description provided for @perfMonitor.
-  ///
-  /// In pt, this message translates to:
-  /// **'Monitor de desempenho (FPS)'**
-  String get perfMonitor;
-
-  /// No description provided for @perfMonitorSubtitle.
-  ///
-  /// In pt, this message translates to:
-  /// **'Painel sobre o vídeo e histórico em desempenho.csv'**
-  String get perfMonitorSubtitle;
 
   /// No description provided for @profileSection.
   ///
@@ -1549,7 +1531,7 @@ abstract class AppLocalizations {
   /// No description provided for @surpriseAskText.
   ///
   /// In pt, this message translates to:
-  /// **'Enquanto você não escolhe nada, o Me surpreenda toca um minuto de algo sorteado destas categorias. As ocultas e as de conteúdo sexual nunca entram.'**
+  /// **'Enquanto você não escolhe nada, o Me surpreenda toca trechos sorteados destas categorias. As ocultas e as de conteúdo sexual nunca entram.'**
   String get surpriseAskText;
 
   /// No description provided for @surpriseAny.
@@ -1599,6 +1581,18 @@ abstract class AppLocalizations {
   /// In pt, this message translates to:
   /// **'Canais'**
   String get surpriseChannels;
+
+  /// No description provided for @surpriseTime.
+  ///
+  /// In pt, this message translates to:
+  /// **'Tempo em cada sugestão'**
+  String get surpriseTime;
+
+  /// No description provided for @surpriseSeconds.
+  ///
+  /// In pt, this message translates to:
+  /// **'{n} s'**
+  String surpriseSeconds(int n);
 }
 
 class _AppLocalizationsDelegate

@@ -486,10 +486,7 @@
   "refreshListNow": "Atualizar a lista agora",
   "refreshGuideNow": "Atualizar o guia agora",
   "repeatedVersions": "Versões repetidas",
-  "display": "Exibição",
   "showHidden": "Mostrar itens ocultos",
-  "perfMonitor": "Monitor de desempenho (FPS)",
-  "perfMonitorSubtitle": "Painel sobre o vídeo e histórico em desempenho.csv",
   "profileSection": "Perfil",
   "editCurrentProfile": "Editar perfil atual",
   "perfLogAt": "Gravando o histórico em {path}",
@@ -690,7 +687,7 @@
   "surpriseNext": "Próximo",
   "surpriseCategories": "Escolher as categorias do Me surpreenda",
   "surpriseAskTitle": "Do que você mais gosta?",
-  "surpriseAskText": "Enquanto você não escolhe nada, o Me surpreenda toca um minuto de algo sorteado destas categorias. As ocultas e as de conteúdo sexual nunca entram.",
+  "surpriseAskText": "Enquanto você não escolhe nada, o Me surpreenda toca trechos sorteados destas categorias. As ocultas e as de conteúdo sexual nunca entram.",
   "surpriseAny": "Vale tudo",
   "surpriseStart": "Pronto",
   "surpriseIdle": "Me surpreenda parou: 15 minutos sem ninguém mexer.",
@@ -705,5 +702,14 @@
     }
   },
   "surpriseAll": "Tudo",
-  "surpriseChannels": "Canais"
+  "surpriseChannels": "Canais",
+  "surpriseTime": "Tempo em cada sugestão",
+  "surpriseSeconds": "{n} s",
+  "@surpriseSeconds": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  }
 }

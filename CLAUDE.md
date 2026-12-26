@@ -11,7 +11,7 @@ solto no código.
 - `lib/domain/` modelos puros (Channel, Section, Profile, series, sort_mode, stream_id)
 - `lib/data/` M3U parser, download, SQLite (catalog/series/meta/epg/user_data), cache de imagens, profile_store
 - `lib/ui/` home_page, item_views, cover_image, series_dialog, player_view, profile_dialog,
-  guide_page (grade do EPG), perf_monitor (FPS), category_picker, video_health
+  guide_page (grade do EPG), perf_monitor (FPS, liga com Ctrl+Shift+F), category_picker, video_health
 - `lib/domain/grouping.dart` agrupamento de versões (aprende as marcas da própria lista);
   `lib/data/groups_db.dart` guarda os cartões; `tool/group_report.dart` gera o relatório de conferência
 - "Me surpreenda" (trechos sorteados enquanto nada foi escolhido): `lib/data/surprise.dart` (sorteio),

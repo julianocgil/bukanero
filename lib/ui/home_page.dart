@@ -1,9 +1,9 @@
 import 'dart:async';
 import 'dart:io';
-import 'dart:typed_data';
 
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:media_kit/media_kit.dart';
 import 'package:media_kit_video/media_kit_video.dart';
 
@@ -166,6 +166,7 @@ class _HomePageState extends State<HomePage> {
     draw: () => _surpriseSource()?.draw(_surprise.only.value),
     lastActivity: () => _lastInput,
     onEnd: _onSurpriseEnd,
+    clip: () => Duration(seconds: _surpriseSeconds()),
   );
   SurpriseSource? _surpriseSrc;
   // Volume de antes do "sem som" do sorteio, para devolver na escolha.
@@ -350,6 +351,19 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
+  /// Ctrl+Shift+F: liga o monitor de FPS (diagnóstico, fora das telas).
+  bool _onKey(KeyEvent e) {
+    final HardwareKeyboard k = HardwareKeyboard.instance;
+    if (e is! KeyDownEvent ||
+        e.logicalKey != LogicalKeyboardKey.keyF ||
+        !k.isControlPressed ||
+        !k.isShiftPressed) {
+      return false;
+    }
+    _togglePerf();
+    return true;
+  }
+
   void _togglePerf() {
     setState(_perf.toggle);
     final String? path = _perf.logPath;
@@ -387,8 +401,6 @@ class _HomePageState extends State<HomePage> {
         _showHidden = !_showHidden;
         _group = null;
       }),
-      perfOn: () => _perf.running,
-      onPerf: _togglePerf,
       refreshHours: () => _profile?.refreshHours ?? Profile.defaultRefreshHours,
       onRefreshHours: _setRefreshHours,
       onRefreshList: () => unawaited(_refreshList()),
@@ -407,8 +419,14 @@ class _HomePageState extends State<HomePage> {
       accountInfo: _accountInfo,
       carouselExpire: _carouselExpire,
       onCarouselExpire: (int m) => _user?.setPref('carousel.expire', '$m'),
+      surpriseSeconds: _surpriseSeconds,
+      onSurpriseSeconds: (int s) => _user?.setPref('surprise.seconds', '$s'),
     ),
   );
+
+  /// Segundos em cada sorteado do "Me surpreenda" (padrão 1 minuto).
+  int _surpriseSeconds() =>
+      int.tryParse(_user?.pref('surprise.seconds') ?? '') ?? 60;
 
   /// Minutos sem atualizar até a foto sumir do carrossel (padrão 30).
   int _carouselExpire() =>
@@ -560,6 +578,7 @@ class _HomePageState extends State<HomePage> {
     super.initState();
     _health; // começa a medir já
     GestureBinding.instance.pointerRouter.addGlobalRoute(_onPointer);
+    HardwareKeyboard.instance.addHandler(_onKey);
     _vodTimer = Timer.periodic(const Duration(seconds: 10), (_) => _saveVod());
     _autoFsTimer = Timer.periodic(
       const Duration(seconds: 5),
@@ -614,6 +633,7 @@ class _HomePageState extends State<HomePage> {
     _vodTimer?.cancel();
     _resumedTimer?.cancel();
     GestureBinding.instance.pointerRouter.removeGlobalRoute(_onPointer);
+    HardwareKeyboard.instance.removeHandler(_onKey);
     _surprise.dispose();
     _health.dispose();
     _searchCtl.dispose();

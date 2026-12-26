@@ -10,14 +10,14 @@ import '../domain/section.dart';
 /// Por que o "Me surpreenda" parou sozinho.
 enum SurpriseEnd { idle, nothing, failing }
 
-/// Toca no [player] um sorteado depois do outro, um minuto cada.
+/// Toca no [player] um sorteado depois do outro, cada um por [clip].
 class SurprisePlayer {
   SurprisePlayer({
     required this.player,
     required this.draw,
     required this.lastActivity,
     required this.onEnd,
-    this.clip = const Duration(minutes: 1),
+    required this.clip,
   });
 
   final Player player;
@@ -27,7 +27,9 @@ class SurprisePlayer {
   /// sorteio ocupa uma tela do plano).
   final DateTime Function() lastActivity;
   final void Function(SurpriseEnd why) onEnd;
-  final Duration clip;
+
+  /// Quanto fica em cada um. Lido enquanto toca: mudar vale na hora.
+  final Duration Function() clip;
 
   static const Duration _idleLimit = Duration(minutes: 15);
   static const Duration _stall = Duration(seconds: 8);
@@ -155,7 +157,7 @@ class SurprisePlayer {
     Duration played = Duration.zero;
     Duration still = Duration.zero;
     Duration last = player.state.position;
-    while (token == _token && played < clip) {
+    while (token == _token && played < clip()) {
       await Future<void>.delayed(tick);
       if (player.state.completed) return;
       if (!player.state.playing) continue;

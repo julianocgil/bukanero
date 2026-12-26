@@ -173,10 +173,7 @@
   "refreshListNow": "Actualizar la lista ahora",
   "refreshGuideNow": "Actualizar la guía ahora",
   "repeatedVersions": "Versiones repetidas",
-  "display": "Visualización",
   "showHidden": "Mostrar elementos ocultos",
-  "perfMonitor": "Monitor de rendimiento (FPS)",
-  "perfMonitorSubtitle": "Panel sobre el video e historial en desempenho.csv",
   "profileSection": "Perfil",
   "editCurrentProfile": "Editar perfil actual",
   "perfLogAt": "Guardando el historial en {path}",
@@ -240,7 +237,7 @@
   "surpriseNext": "Siguiente",
   "surpriseCategories": "Elegir las categorías de Sorpréndeme",
   "surpriseAskTitle": "¿Qué es lo que más te gusta?",
-  "surpriseAskText": "Mientras no eliges nada, Sorpréndeme reproduce un minuto de algo al azar de estas categorías. Las ocultas y las de contenido sexual nunca entran.",
+  "surpriseAskText": "Mientras no eliges nada, Sorpréndeme reproduce fragmentos al azar de estas categorías. Las ocultas y las de contenido sexual nunca entran.",
   "surpriseAny": "Vale todo",
   "surpriseStart": "Listo",
   "surpriseIdle": "Sorpréndeme se detuvo: 15 minutos sin actividad.",
@@ -248,5 +245,7 @@
   "surpriseFailing": "Sorpréndeme se detuvo: varios seguidos no abrieron.",
   "resumedAt": "Reanudado en {time}",
   "surpriseAll": "Todo",
-  "surpriseChannels": "Canales"
+  "surpriseChannels": "Canales",
+  "surpriseTime": "Tiempo en cada sugerencia",
+  "surpriseSeconds": "{n} s"
 }

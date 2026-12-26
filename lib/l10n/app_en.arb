@@ -173,10 +173,7 @@
   "refreshListNow": "Update the list now",
   "refreshGuideNow": "Update the guide now",
   "repeatedVersions": "Repeated versions",
-  "display": "Display",
   "showHidden": "Show hidden items",
-  "perfMonitor": "Performance monitor (FPS)",
-  "perfMonitorSubtitle": "Panel over the video and history in desempenho.csv",
   "profileSection": "Profile",
   "editCurrentProfile": "Edit current profile",
   "perfLogAt": "Recording history to {path}",
@@ -240,7 +237,7 @@
   "surpriseNext": "Next",
   "surpriseCategories": "Choose the Surprise me categories",
   "surpriseAskTitle": "What do you like most?",
-  "surpriseAskText": "While you haven't picked anything, Surprise me plays a minute of something random from these categories. Hidden ones and sexual content are never included.",
+  "surpriseAskText": "While you haven't picked anything, Surprise me plays random clips from these categories. Hidden ones and sexual content are never included.",
   "surpriseAny": "Anything goes",
   "surpriseStart": "Done",
   "surpriseIdle": "Surprise me stopped: 15 minutes with no activity.",
@@ -248,5 +245,7 @@
   "surpriseFailing": "Surprise me stopped: several in a row did not open.",
   "resumedAt": "Resumed at {time}",
   "surpriseAll": "All",
-  "surpriseChannels": "Channels"
+  "surpriseChannels": "Channels",
+  "surpriseTime": "Time on each suggestion",
+  "surpriseSeconds": "{n} s"
 }

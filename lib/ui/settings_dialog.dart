@@ -15,8 +15,6 @@ class SettingsActions {
     required this.onGrouping,
     required this.showHidden,
     required this.onShowHidden,
-    required this.perfOn,
-    required this.onPerf,
     required this.refreshHours,
     required this.onRefreshHours,
     required this.onRefreshList,
@@ -29,14 +27,14 @@ class SettingsActions {
     required this.accountInfo,
     required this.carouselExpire,
     required this.onCarouselExpire,
+    required this.surpriseSeconds,
+    required this.onSurpriseSeconds,
   });
 
   final bool Function() grouping;
   final VoidCallback onGrouping;
   final bool Function() showHidden;
   final VoidCallback onShowHidden;
-  final bool Function() perfOn;
-  final VoidCallback onPerf;
   final int Function() refreshHours;
   final ValueChanged<int> onRefreshHours;
   final VoidCallback onRefreshList;
@@ -53,8 +51,13 @@ class SettingsActions {
   /// Minutos sem atualizar até a foto sumir do carrossel.
   final int Function() carouselExpire;
   final ValueChanged<int> onCarouselExpire;
+
+  /// Segundos em cada sorteado do "Me surpreenda".
+  final int Function() surpriseSeconds;
+  final ValueChanged<int> onSurpriseSeconds;
 }
 
+const List<int> _surpriseOptions = <int>[15, 30, 60, 120, 180, 300, 600];
 const List<int> _expireOptions = <int>[5, 10, 15, 20, 30];
 
 Map<int, String> get _refreshOptions => <int, String>{
@@ -194,6 +197,44 @@ Future<void> showSettings(BuildContext context, SettingsActions a) {
                       if (v != null) setLook(s.copyWith(language: v));
                     },
                   ),
+                  section('${tr.surprise} · ${tr.carousel}'),
+                  DropdownButtonFormField<int>(
+                    initialValue: _surpriseOptions.contains(a.surpriseSeconds())
+                        ? a.surpriseSeconds()
+                        : 60,
+                    decoration: InputDecoration(labelText: tr.surpriseTime),
+                    items: <DropdownMenuItem<int>>[
+                      for (final int s in _surpriseOptions)
+                        DropdownMenuItem<int>(
+                          value: s,
+                          child: Text(
+                            s < 60
+                                ? tr.surpriseSeconds(s)
+                                : tr.carouselExpireMinutes(s ~/ 60),
+                          ),
+                        ),
+                    ],
+                    onChanged: (int? v) {
+                      if (v != null) a.onSurpriseSeconds(v);
+                    },
+                  ),
+                  const SizedBox(height: 16),
+                  DropdownButtonFormField<int>(
+                    initialValue: _expireOptions.contains(a.carouselExpire())
+                        ? a.carouselExpire()
+                        : 30,
+                    decoration: InputDecoration(labelText: tr.carouselExpire),
+                    items: <DropdownMenuItem<int>>[
+                      for (final int m in _expireOptions)
+                        DropdownMenuItem<int>(
+                          value: m,
+                          child: Text(tr.carouselExpireMinutes(m)),
+                        ),
+                    ],
+                    onChanged: (int? v) {
+                      if (v != null) a.onCarouselExpire(v);
+                    },
+                  ),
                   section(tr.listSection),
                   DropdownButtonFormField<int>(
                     initialValue: _refreshOptions.containsKey(hours)
@@ -228,6 +269,15 @@ Future<void> showSettings(BuildContext context, SettingsActions a) {
                         onPressed: closeThen(a.onRefreshGuide),
                       ),
                     ],
+                  ),
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: Text(tr.showHidden),
+                    value: a.showHidden(),
+                    onChanged: (_) {
+                      a.onShowHidden();
+                      refresh(() {});
+                    },
                   ),
                   section(tr.repeatedVersions),
                   SwitchListTile(
@@ -264,26 +314,6 @@ Future<void> showSettings(BuildContext context, SettingsActions a) {
                         },
                       ),
                     ],
-                  ),
-                  section(tr.display),
-                  SwitchListTile(
-                    contentPadding: EdgeInsets.zero,
-                    title: Text(tr.showHidden),
-                    value: a.showHidden(),
-                    onChanged: (_) {
-                      a.onShowHidden();
-                      refresh(() {});
-                    },
-                  ),
-                  SwitchListTile(
-                    contentPadding: EdgeInsets.zero,
-                    title: Text(tr.perfMonitor),
-                    subtitle: Text(tr.perfMonitorSubtitle),
-                    value: a.perfOn(),
-                    onChanged: (_) {
-                      a.onPerf();
-                      refresh(() {});
-                    },
                   ),
                   section(tr.profileSection),
                   FutureBuilder<AccountInfo?>(
@@ -323,23 +353,6 @@ Future<void> showSettings(BuildContext context, SettingsActions a) {
                           );
                         },
                   ),
-                  DropdownButtonFormField<int>(
-                    initialValue: _expireOptions.contains(a.carouselExpire())
-                        ? a.carouselExpire()
-                        : 30,
-                    decoration: InputDecoration(labelText: tr.carouselExpire),
-                    items: <DropdownMenuItem<int>>[
-                      for (final int m in _expireOptions)
-                        DropdownMenuItem<int>(
-                          value: m,
-                          child: Text(tr.carouselExpireMinutes(m)),
-                        ),
-                    ],
-                    onChanged: (int? v) {
-                      if (v != null) a.onCarouselExpire(v);
-                    },
-                  ),
-                  const SizedBox(height: 12),
                   OutlinedButton.icon(
                     icon: const Icon(Icons.manage_accounts_outlined),
                     label: Text(tr.editCurrentProfile),

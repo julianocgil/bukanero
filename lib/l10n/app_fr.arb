@@ -173,10 +173,7 @@
   "refreshListNow": "Mettre à jour la liste maintenant",
   "refreshGuideNow": "Mettre à jour le guide maintenant",
   "repeatedVersions": "Versions répétées",
-  "display": "Affichage",
   "showHidden": "Afficher les éléments masqués",
-  "perfMonitor": "Moniteur de performances (FPS)",
-  "perfMonitorSubtitle": "Panneau sur la vidéo et historique dans desempenho.csv",
   "profileSection": "Profil",
   "editCurrentProfile": "Modifier le profil actuel",
   "perfLogAt": "Enregistrement de l'historique dans {path}",
@@ -240,7 +237,7 @@
   "surpriseNext": "Suivant",
   "surpriseCategories": "Choisir les catégories de Surprends-moi",
   "surpriseAskTitle": "Qu'aimez-vous le plus ?",
-  "surpriseAskText": "Tant que vous n'avez rien choisi, Surprends-moi lit une minute de quelque chose au hasard dans ces catégories. Les catégories masquées et le contenu sexuel n'y figurent jamais.",
+  "surpriseAskText": "Tant que vous n'avez rien choisi, Surprends-moi lit des extraits au hasard de ces catégories. Les catégories masquées et le contenu sexuel n'y figurent jamais.",
   "surpriseAny": "Peu importe",
   "surpriseStart": "Terminé",
   "surpriseIdle": "Surprends-moi s'est arrêté : 15 minutes sans activité.",
@@ -248,5 +245,7 @@
   "surpriseFailing": "Surprends-moi s'est arrêté : plusieurs d'affilée ne se sont pas ouverts.",
   "resumedAt": "Repris à {time}",
   "surpriseAll": "Tout",
-  "surpriseChannels": "Chaînes"
+  "surpriseChannels": "Chaînes",
+  "surpriseTime": "Durée de chaque suggestion",
+  "surpriseSeconds": "{n} s"
 }
