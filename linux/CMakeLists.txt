@@ -20,6 +20,12 @@ set(CMAKE_INSTALL_RPATH "$ORIGIN/lib")
 # (__FILE__) nem, mais abaixo, onde os plugins procuram bibliotecas.
 add_compile_options("-ffile-prefix-map=${CMAKE_SOURCE_DIR}/=")
 
+# Compilado num sistema novo, o app não pode exigir funções que a GLib de
+# sistemas mais antigos (Debian 12, por exemplo) ainda não tem.
+add_compile_definitions(
+  GLIB_VERSION_MIN_REQUIRED=GLIB_VERSION_2_72
+  GLIB_VERSION_MAX_ALLOWED=GLIB_VERSION_2_72)
+
 # Root filesystem for cross-building.
 if(FLUTTER_TARGET_PLATFORM_SYSROOT)
   set(CMAKE_SYSROOT ${FLUTTER_TARGET_PLATFORM_SYSROOT})

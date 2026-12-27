@@ -89,6 +89,11 @@
   </supports>
 
   <releases>
+    <release version="1.0.2" date="2026-12-27">
+      <description>
+        <p>Works on more systems (Debian 12 and minimal installs), and profiles are saved safely even if the power goes out.</p>
+      </description>
+    </release>
     <release version="1.0.1" date="2026-12-27">
       <description>
         <p>Packaging fix: the libraries no longer look for files outside the application folder, and build paths are gone from the package.</p>

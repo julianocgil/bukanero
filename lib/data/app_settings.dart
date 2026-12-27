@@ -70,7 +70,7 @@ AppSettings loadAppSettings() {
 
 void saveAppSettings(AppSettings s) {
   try {
-    _file().writeAsStringSync(jsonEncode(s.toJson()));
+    writeSafely(_file(), jsonEncode(s.toJson()));
   } on Object {
     // Sem gravar, a escolha vale só até fechar o app.
   }

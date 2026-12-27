@@ -33,6 +33,14 @@ Directory dataDir() {
   return _cached = d;
 }
 
+/// Grava [text] sem risco de deixar [f] pela metade (falta de luz, disco
+/// cheio): escreve ao lado e só troca quando terminou.
+void writeSafely(File f, String text) {
+  final File tmp = File('${f.path}.tmp');
+  tmp.writeAsStringSync(text, flush: true);
+  tmp.renameSync(f.path);
+}
+
 File _profilesFile() => File('${dataDir().path}/profiles.json');
 
 File playlistCacheFile(Profile p) =>
@@ -49,12 +57,19 @@ List<Profile> loadProfiles() {
         if (e is Map<String, dynamic>) Profile.fromJson(e),
     ];
   } on Object {
+    // Ilegível: guarda uma cópia antes que a próxima gravação passe por cima.
+    try {
+      f.copySync('${f.path}.broken');
+    } on FileSystemException {
+      // Sem conseguir copiar, segue com a lista vazia.
+    }
     return <Profile>[];
   }
 }
 
 void saveProfiles(List<Profile> list) {
-  _profilesFile().writeAsStringSync(
+  writeSafely(
+    _profilesFile(),
     jsonEncode(<Map<String, dynamic>>[
       for (final Profile p in list) p.toJson(),
     ]),
@@ -72,7 +87,7 @@ String? loadLastProfileId() {
 }
 
 void saveLastProfileId(String id) {
-  File('${dataDir().path}/last_profile').writeAsStringSync(id);
+  writeSafely(File('${dataDir().path}/last_profile'), id);
 }
 
 String catalogDbPath(Profile p) => '${dataDir().path}/catalog_${p.id}.db';

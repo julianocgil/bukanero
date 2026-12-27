@@ -34,7 +34,8 @@ Or get the latest version from the [Releases](https://github.com/julianocgil/buk
 - **Any distribution (Flatpak):** download the `.flatpak` file and open it, or run
   `flatpak install --user bukanero_<version>_x86_64.flatpak`. The runtime comes from Flathub
   automatically.
-- **Ubuntu / Debian:** download the `.deb` file and double-click it.
+- **Ubuntu 24.04+ / Debian 12+:** download the `.deb` file and double-click it. On older versions, use
+  the Flatpak or the Snap.
 
 ## Build from source
 
