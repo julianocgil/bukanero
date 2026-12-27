@@ -89,6 +89,11 @@
   </supports>
 
   <releases>
+    <release version="1.0.0" date="2026-12-27">
+      <description>
+        <p>First stable version, with everything from 0.9.8 now on every package.</p>
+      </description>
+    </release>
     <release version="0.9.8" date="2026-12-27">
       <description>
         <ul>

@@ -1,7 +1,7 @@
 name: bukanero
 title: Bukanero
 base: core24
-version: '0.9.8'
+version: '1.0.0'
 summary: Free, privacy-first IPTV player for your live TV, movies and series
 description: |
   Bukanero is a free and open-source IPTV player. It plays the live channels,
