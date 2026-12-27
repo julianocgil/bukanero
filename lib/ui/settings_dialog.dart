@@ -7,6 +7,7 @@ import '../l10n/tr.dart';
 import 'package:intl/intl.dart';
 
 import '../data/account_info.dart';
+import 'surprise_bar.dart';
 
 /// O que a tela de Configurações lê e faz na tela principal.
 class SettingsActions {
@@ -57,7 +58,6 @@ class SettingsActions {
   final ValueChanged<int> onSurpriseSeconds;
 }
 
-const List<int> _surpriseOptions = <int>[15, 30, 60, 120, 180, 300, 600];
 const List<int> _expireOptions = <int>[5, 10, 15, 20, 30];
 
 Map<int, String> get _refreshOptions => <int, String>{
@@ -199,19 +199,15 @@ Future<void> showSettings(BuildContext context, SettingsActions a) {
                   ),
                   section('${tr.surprise} · ${tr.carousel}'),
                   DropdownButtonFormField<int>(
-                    initialValue: _surpriseOptions.contains(a.surpriseSeconds())
+                    initialValue: surpriseOptions.contains(a.surpriseSeconds())
                         ? a.surpriseSeconds()
                         : 60,
                     decoration: InputDecoration(labelText: tr.surpriseTime),
                     items: <DropdownMenuItem<int>>[
-                      for (final int s in _surpriseOptions)
+                      for (final int s in surpriseOptions)
                         DropdownMenuItem<int>(
                           value: s,
-                          child: Text(
-                            s < 60
-                                ? tr.surpriseSeconds(s)
-                                : tr.carouselExpireMinutes(s ~/ 60),
-                          ),
+                          child: Text(surpriseTimeLabel(s)),
                         ),
                     ],
                     onChanged: (int? v) {

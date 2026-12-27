@@ -682,15 +682,15 @@
   "surprise": "Me surpreenda",
   "surpriseOn": "Me surpreenda: toca trechos sorteados enquanto você escolhe",
   "surpriseOff": "Parar o Me surpreenda (e não começar sozinho ao abrir)",
-  "surpriseKeep": "Continuar assistindo isso",
-  "watchFromStart": "Assistir desde o início",
+  "surpriseKeep": "Continuar assistindo",
+  "watchFromStart": "Assistir do início",
   "surpriseNext": "Próximo",
   "surpriseCategories": "Escolher as categorias do Me surpreenda",
   "surpriseAskTitle": "Do que você mais gosta?",
   "surpriseAskText": "Enquanto você não escolhe nada, o Me surpreenda toca trechos sorteados destas categorias. As ocultas e as de conteúdo sexual nunca entram.",
   "surpriseAny": "Vale tudo",
   "surpriseStart": "Pronto",
-  "surpriseIdle": "Me surpreenda parou: 15 minutos sem ninguém mexer.",
+  "surpriseIdle": "Me surpreenda parou: 30 minutos sem ninguém mexer.",
   "surpriseNothing": "Me surpreenda: nada para sortear nas categorias escolhidas.",
   "surpriseFailing": "Me surpreenda parou: vários seguidos não abriram.",
   "resumedAt": "Retomado em {time}",
@@ -724,5 +724,17 @@
     }
   },
   "accessOff": "O servidor não liberou a sua lista",
-  "accessOffText": "Ele responde, mas recusou até a lista, então não é um problema só deste canal. Confira o seu acesso com quem fornece a lista."
+  "accessOffText": "Ele responde, mas recusou até a lista, então não é um problema só deste canal. Confira o seu acesso com quem fornece a lista.",
+  "synopsis": "Sinopse",
+  "noSynopsis": "Sem sinopse para este.",
+  "stillThere": "Ainda está aí? O Me surpreenda vai parar em {n} s.",
+  "stillThereYes": "Estou aqui",
+  "surpriseResume": "Voltar a sortear",
+  "@stillThere": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  }
 }

@@ -1501,13 +1501,13 @@ abstract class AppLocalizations {
   /// No description provided for @surpriseKeep.
   ///
   /// In pt, this message translates to:
-  /// **'Continuar assistindo isso'**
+  /// **'Continuar assistindo'**
   String get surpriseKeep;
 
   /// No description provided for @watchFromStart.
   ///
   /// In pt, this message translates to:
-  /// **'Assistir desde o início'**
+  /// **'Assistir do início'**
   String get watchFromStart;
 
   /// No description provided for @surpriseNext.
@@ -1549,7 +1549,7 @@ abstract class AppLocalizations {
   /// No description provided for @surpriseIdle.
   ///
   /// In pt, this message translates to:
-  /// **'Me surpreenda parou: 15 minutos sem ninguém mexer.'**
+  /// **'Me surpreenda parou: 30 minutos sem ninguém mexer.'**
   String get surpriseIdle;
 
   /// No description provided for @surpriseNothing.
@@ -1629,6 +1629,36 @@ abstract class AppLocalizations {
   /// In pt, this message translates to:
   /// **'Ele responde, mas recusou até a lista, então não é um problema só deste canal. Confira o seu acesso com quem fornece a lista.'**
   String get accessOffText;
+
+  /// No description provided for @synopsis.
+  ///
+  /// In pt, this message translates to:
+  /// **'Sinopse'**
+  String get synopsis;
+
+  /// No description provided for @noSynopsis.
+  ///
+  /// In pt, this message translates to:
+  /// **'Sem sinopse para este.'**
+  String get noSynopsis;
+
+  /// No description provided for @stillThere.
+  ///
+  /// In pt, this message translates to:
+  /// **'Ainda está aí? O Me surpreenda vai parar em {n} s.'**
+  String stillThere(int n);
+
+  /// No description provided for @stillThereYes.
+  ///
+  /// In pt, this message translates to:
+  /// **'Estou aqui'**
+  String get stillThereYes;
+
+  /// No description provided for @surpriseResume.
+  ///
+  /// In pt, this message translates to:
+  /// **'Voltar a sortear'**
+  String get surpriseResume;
 }
 
 class _AppLocalizationsDelegate

@@ -232,7 +232,7 @@
   "surprise": "Überrasch mich",
   "surpriseOn": "Überrasch mich: spielt zufällige Ausschnitte, während du auswählst",
   "surpriseOff": "Überrasch mich beenden (und beim Öffnen nicht mehr starten)",
-  "surpriseKeep": "Das weiterschauen",
+  "surpriseKeep": "Weiterschauen",
   "watchFromStart": "Von Anfang an ansehen",
   "surpriseNext": "Weiter",
   "surpriseCategories": "Kategorien für Überrasch mich auswählen",
@@ -240,7 +240,7 @@
   "surpriseAskText": "Solange du nichts auswählst, spielt Überrasch mich zufällige Ausschnitte aus diesen Kategorien. Ausgeblendete und sexuelle Inhalte kommen nie vor.",
   "surpriseAny": "Egal was",
   "surpriseStart": "Fertig",
-  "surpriseIdle": "Überrasch mich beendet: 15 Minuten keine Aktivität.",
+  "surpriseIdle": "Überrasch mich beendet: 30 Minuten keine Aktivität.",
   "surpriseNothing": "Überrasch mich: In den gewählten Kategorien gibt es nichts zum Auslosen.",
   "surpriseFailing": "Überrasch mich beendet: Mehrere hintereinander ließen sich nicht öffnen.",
   "resumedAt": "Fortgesetzt bei {time}",
@@ -253,5 +253,10 @@
   "serverDownText": "Der Server der Liste (oder dein Internet) antwortet nicht. Sobald er wieder da ist, öffnet sich {name} von selbst.",
   "serverTryNow": "Jetzt versuchen",
   "accessOff": "Der Server hat deine Liste abgelehnt",
-  "accessOffText": "Er antwortet, hat aber sogar die Liste abgelehnt. Es liegt also nicht nur an diesem Sender. Prüfe deinen Zugang beim Anbieter der Liste."
+  "accessOffText": "Er antwortet, hat aber sogar die Liste abgelehnt. Es liegt also nicht nur an diesem Sender. Prüfe deinen Zugang beim Anbieter der Liste.",
+  "synopsis": "Inhalt",
+  "noSynopsis": "Keine Beschreibung vorhanden.",
+  "stillThere": "Noch da? Überrasch mich stoppt in {n} s.",
+  "stillThereYes": "Bin da",
+  "surpriseResume": "Fortsetzen"
 }

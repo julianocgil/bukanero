@@ -9,6 +9,7 @@ import '../domain/search_key.dart';
 import 'category_picker.dart';
 import 'cover_image.dart';
 import '../l10n/tr.dart';
+import 'synopsis_dialog.dart';
 
 const double _rowH = 60;
 const double _chanW = 220;
@@ -42,6 +43,8 @@ Future<Channel?> showGuide(
   String query = '',
   String? playingUrl,
   Set<String>? favoriteUrls,
+  required bool Function(Channel c) isFavorite,
+  required ValueChanged<Channel> onFavorite,
 }) {
   return showDialog<Channel>(
     context: context,
@@ -53,6 +56,8 @@ Future<Channel?> showGuide(
         query: query,
         playingUrl: playingUrl,
         favoriteUrls: favoriteUrls,
+        isFavorite: isFavorite,
+        onFavorite: onFavorite,
       ),
     ),
   );
@@ -66,6 +71,8 @@ class _GuidePage extends StatefulWidget {
     this.query = '',
     this.playingUrl,
     this.favoriteUrls,
+    required this.isFavorite,
+    required this.onFavorite,
   });
 
   final List<Channel> channels;
@@ -80,6 +87,8 @@ class _GuidePage extends StatefulWidget {
 
   /// Endereços favoritos; quando vem, o filtro ganha a opção Favoritos.
   final Set<String>? favoriteUrls;
+  final bool Function(Channel c) isFavorite;
+  final ValueChanged<Channel> onFavorite;
 
   @override
   State<_GuidePage> createState() => _GuidePageState();
@@ -244,6 +253,12 @@ class _GuidePageState extends State<_GuidePage> {
           ),
         ),
         actions: <Widget>[
+          StatefulBuilder(
+            builder: (BuildContext _, StateSetter update) => FavoriteButton(
+              favorite: widget.isFavorite(c),
+              onPressed: () => update(() => widget.onFavorite(c)),
+            ),
+          ),
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
             child: Text(tr.close),

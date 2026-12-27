@@ -871,7 +871,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get surpriseIdle =>
-      'Surprends-moi s\'est arrêté : 15 minutes sans activité.';
+      'Surprends-moi s\'est arrêté : 30 minutes sans activité.';
 
   @override
   String get surpriseNothing =>
@@ -920,4 +920,21 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get accessOffText =>
       'Il répond, mais a refusé même la liste : ce n\'est donc pas seulement cette chaîne. Vérifiez votre accès auprès du fournisseur de la liste.';
+
+  @override
+  String get synopsis => 'Synopsis';
+
+  @override
+  String get noSynopsis => 'Pas de synopsis pour ce titre.';
+
+  @override
+  String stillThere(int n) {
+    return 'Toujours là ? Surprends-moi s\'arrêtera dans $n s.';
+  }
+
+  @override
+  String get stillThereYes => 'Je suis là';
+
+  @override
+  String get surpriseResume => 'Reprendre';
 }

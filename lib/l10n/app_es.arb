@@ -232,7 +232,7 @@
   "surprise": "Sorpréndeme",
   "surpriseOn": "Sorpréndeme: reproduce fragmentos al azar mientras eliges",
   "surpriseOff": "Parar Sorpréndeme (y no empezar solo al abrir)",
-  "surpriseKeep": "Seguir viendo esto",
+  "surpriseKeep": "Seguir viendo",
   "watchFromStart": "Ver desde el principio",
   "surpriseNext": "Siguiente",
   "surpriseCategories": "Elegir las categorías de Sorpréndeme",
@@ -240,7 +240,7 @@
   "surpriseAskText": "Mientras no eliges nada, Sorpréndeme reproduce fragmentos al azar de estas categorías. Las ocultas y las de contenido sexual nunca entran.",
   "surpriseAny": "Vale todo",
   "surpriseStart": "Listo",
-  "surpriseIdle": "Sorpréndeme se detuvo: 15 minutos sin actividad.",
+  "surpriseIdle": "Sorpréndeme se detuvo: 30 minutos sin actividad.",
   "surpriseNothing": "Sorpréndeme: nada que sortear en las categorías elegidas.",
   "surpriseFailing": "Sorpréndeme se detuvo: varios seguidos no abrieron.",
   "resumedAt": "Reanudado en {time}",
@@ -253,5 +253,10 @@
   "serverDownText": "El servidor de la lista (o tu internet) no responde. Cuando vuelva, {name} se abrirá solo.",
   "serverTryNow": "Probar ahora",
   "accessOff": "El servidor no liberó tu lista",
-  "accessOffText": "Responde, pero rechazó hasta la lista, así que no es solo este canal. Comprueba tu acceso con quien te da la lista."
+  "accessOffText": "Responde, pero rechazó hasta la lista, así que no es solo este canal. Comprueba tu acceso con quien te da la lista.",
+  "synopsis": "Sinopsis",
+  "noSynopsis": "Sin sinopsis para este título.",
+  "stillThere": "¿Sigues ahí? Sorpréndeme se detendrá en {n} s.",
+  "stillThereYes": "Aquí estoy",
+  "surpriseResume": "Reanudar"
 }

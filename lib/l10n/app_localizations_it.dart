@@ -841,7 +841,7 @@ class AppLocalizationsIt extends AppLocalizations {
   String get surpriseOff => 'Ferma Sorprendimi (e non avviarlo all\'apertura)';
 
   @override
-  String get surpriseKeep => 'Continua a guardare questo';
+  String get surpriseKeep => 'Continua a guardare';
 
   @override
   String get watchFromStart => 'Guarda dall\'inizio';
@@ -867,7 +867,7 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get surpriseIdle =>
-      'Sorprendimi si è fermato: 15 minuti senza attività.';
+      'Sorprendimi si è fermato: 30 minuti senza attività.';
 
   @override
   String get surpriseNothing =>
@@ -916,4 +916,21 @@ class AppLocalizationsIt extends AppLocalizations {
   @override
   String get accessOffText =>
       'Risponde, ma ha rifiutato persino la lista, quindi non è solo questo canale. Verifica il tuo accesso con chi fornisce la lista.';
+
+  @override
+  String get synopsis => 'Trama';
+
+  @override
+  String get noSynopsis => 'Nessuna trama per questo titolo.';
+
+  @override
+  String stillThere(int n) {
+    return 'Ci sei ancora? Sorprendimi si fermerà tra $n s.';
+  }
+
+  @override
+  String get stillThereYes => 'Ci sono';
+
+  @override
+  String get surpriseResume => 'Riprendi';
 }

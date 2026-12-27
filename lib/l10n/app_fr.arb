@@ -240,7 +240,7 @@
   "surpriseAskText": "Tant que vous n'avez rien choisi, Surprends-moi lit des extraits au hasard de ces catégories. Les catégories masquées et le contenu sexuel n'y figurent jamais.",
   "surpriseAny": "Peu importe",
   "surpriseStart": "Terminé",
-  "surpriseIdle": "Surprends-moi s'est arrêté : 15 minutes sans activité.",
+  "surpriseIdle": "Surprends-moi s'est arrêté : 30 minutes sans activité.",
   "surpriseNothing": "Surprends-moi : rien à tirer au sort dans les catégories choisies.",
   "surpriseFailing": "Surprends-moi s'est arrêté : plusieurs d'affilée ne se sont pas ouverts.",
   "resumedAt": "Repris à {time}",
@@ -253,5 +253,10 @@
   "serverDownText": "Le serveur de la liste (ou votre connexion) ne répond pas. À son retour, {name} s'ouvrira tout seul.",
   "serverTryNow": "Réessayer maintenant",
   "accessOff": "Le serveur a refusé votre liste",
-  "accessOffText": "Il répond, mais a refusé même la liste : ce n'est donc pas seulement cette chaîne. Vérifiez votre accès auprès du fournisseur de la liste."
+  "accessOffText": "Il répond, mais a refusé même la liste : ce n'est donc pas seulement cette chaîne. Vérifiez votre accès auprès du fournisseur de la liste.",
+  "synopsis": "Synopsis",
+  "noSynopsis": "Pas de synopsis pour ce titre.",
+  "stillThere": "Toujours là ? Surprends-moi s'arrêtera dans {n} s.",
+  "stillThereYes": "Je suis là",
+  "surpriseResume": "Reprendre"
 }

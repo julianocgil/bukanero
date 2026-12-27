@@ -18,6 +18,7 @@ class PlayerView extends StatelessWidget {
     this.videoKey,
     this.topBar,
     this.fullscreenBar,
+    this.favoriteButton,
     super.key,
   });
 
@@ -31,6 +32,9 @@ class PlayerView extends StatelessWidget {
 
   /// O mesmo em tela cheia (com os botões do "Me surpreenda").
   final Widget? fullscreenBar;
+
+  /// Coração do que está tocando, ao lado da tela cheia.
+  final Widget? favoriteButton;
 
   /// Tocando um episódio de série: mostra "Episódio anterior" e "Próximo
   /// episódio" à direita (apagados quando não há anterior ou próximo).
@@ -117,6 +121,7 @@ class PlayerView extends StatelessWidget {
                 icon: const Icon(Icons.skip_next),
               ),
             ],
+            ?favoriteButton,
             const MaterialDesktopFullscreenButton(),
           ],
         );

@@ -843,7 +843,7 @@ class AppLocalizationsDe extends AppLocalizations {
       'Überrasch mich beenden (und beim Öffnen nicht mehr starten)';
 
   @override
-  String get surpriseKeep => 'Das weiterschauen';
+  String get surpriseKeep => 'Weiterschauen';
 
   @override
   String get watchFromStart => 'Von Anfang an ansehen';
@@ -869,7 +869,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get surpriseIdle =>
-      'Überrasch mich beendet: 15 Minuten keine Aktivität.';
+      'Überrasch mich beendet: 30 Minuten keine Aktivität.';
 
   @override
   String get surpriseNothing =>
@@ -918,4 +918,21 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get accessOffText =>
       'Er antwortet, hat aber sogar die Liste abgelehnt. Es liegt also nicht nur an diesem Sender. Prüfe deinen Zugang beim Anbieter der Liste.';
+
+  @override
+  String get synopsis => 'Inhalt';
+
+  @override
+  String get noSynopsis => 'Keine Beschreibung vorhanden.';
+
+  @override
+  String stillThere(int n) {
+    return 'Noch da? Überrasch mich stoppt in $n s.';
+  }
+
+  @override
+  String get stillThereYes => 'Bin da';
+
+  @override
+  String get surpriseResume => 'Fortsetzen';
 }

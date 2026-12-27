@@ -839,10 +839,10 @@ class AppLocalizationsPt extends AppLocalizations {
       'Parar o Me surpreenda (e não começar sozinho ao abrir)';
 
   @override
-  String get surpriseKeep => 'Continuar assistindo isso';
+  String get surpriseKeep => 'Continuar assistindo';
 
   @override
-  String get watchFromStart => 'Assistir desde o início';
+  String get watchFromStart => 'Assistir do início';
 
   @override
   String get surpriseNext => 'Próximo';
@@ -865,7 +865,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get surpriseIdle =>
-      'Me surpreenda parou: 15 minutos sem ninguém mexer.';
+      'Me surpreenda parou: 30 minutos sem ninguém mexer.';
 
   @override
   String get surpriseNothing =>
@@ -914,4 +914,21 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get accessOffText =>
       'Ele responde, mas recusou até a lista, então não é um problema só deste canal. Confira o seu acesso com quem fornece a lista.';
+
+  @override
+  String get synopsis => 'Sinopse';
+
+  @override
+  String get noSynopsis => 'Sem sinopse para este.';
+
+  @override
+  String stillThere(int n) {
+    return 'Ainda está aí? O Me surpreenda vai parar em $n s.';
+  }
+
+  @override
+  String get stillThereYes => 'Estou aqui';
+
+  @override
+  String get surpriseResume => 'Voltar a sortear';
 }

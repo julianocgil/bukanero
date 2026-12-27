@@ -41,6 +41,7 @@ import 'settings_dialog.dart';
 import 'surprise_bar.dart';
 import 'surprise_dialog.dart';
 import 'surprise_player.dart';
+import 'synopsis_dialog.dart';
 import 'video_health.dart';
 import 'profile_dialog.dart';
 import 'series_dialog.dart';
@@ -96,6 +97,12 @@ class _HomePageState extends State<HomePage> {
   // Nome do que está tocando. Avisa sozinho: em tela cheia o vídeo fica em
   // outra rota, que não se redesenha com esta.
   final ValueNotifier<String?> _title = ValueNotifier<String?>(null);
+  // O cartão (canal, filme ou série) que está tocando, para o coração.
+  final ValueNotifier<(Section, Channel)?> _card =
+      ValueNotifier<(Section, Channel)?>(null);
+  // Muda a cada favorito posto ou tirado: a tela cheia não se redesenha com
+  // a tela principal.
+  final ValueNotifier<int> _favChanged = ValueNotifier<int>(0);
   String? _playingUrl;
   bool _showHidden = false;
   // Lista ampliada sobre o espaço do vídeo.
@@ -179,8 +186,6 @@ class _HomePageState extends State<HomePage> {
     clip: () => Duration(seconds: _surpriseSeconds()),
   );
   SurpriseSource? _surpriseSrc;
-  // Volume de antes do "sem som" do sorteio, para devolver na escolha.
-  double? _surpriseVolume;
   DateTime _lastInput = DateTime.now();
   // Filme ou episódio tocando: os endereços (o dele e o do cartão) em que
   // fica guardado onde parou, e desde quando.
@@ -192,6 +197,15 @@ class _HomePageState extends State<HomePage> {
   Timer? _resumedTimer;
   // Filme aberto no painel de detalhes (no lugar da grade).
   Channel? _detail;
+  // Sinopse da sugestão, aberta no lugar da grade em qualquer seção.
+  ({
+    SurprisePick pick,
+    Future<MovieExtra?>? movie,
+    String? plot,
+    Future<SeriesExtra?>? series,
+    Future<Synopsis>? live,
+  })?
+  _pickOpen;
   // Série aberta no painel (no lugar da grade).
   ({
     Channel series,
@@ -363,6 +377,7 @@ class _HomePageState extends State<HomePage> {
 
   /// Ctrl+Shift+F: liga o monitor de FPS (diagnóstico, fora das telas).
   bool _onKey(KeyEvent e) {
+    _lastInput = DateTime.now();
     final HardwareKeyboard k = HardwareKeyboard.instance;
     if (e is! KeyDownEvent ||
         e.logicalKey != LogicalKeyboardKey.keyF ||
@@ -589,6 +604,8 @@ class _HomePageState extends State<HomePage> {
     _health; // começa a medir já
     GestureBinding.instance.pointerRouter.addGlobalRoute(_onPointer);
     HardwareKeyboard.instance.addHandler(_onKey);
+    _surprise.idleLeft.addListener(_onIdleWarning);
+    _surprise.now.addListener(_onPickChanged);
     _vodTimer = Timer.periodic(const Duration(seconds: 10), (_) => _saveVod());
     _autoFsTimer = Timer.periodic(
       const Duration(seconds: 5),
@@ -645,7 +662,12 @@ class _HomePageState extends State<HomePage> {
     GestureBinding.instance.pointerRouter.removeGlobalRoute(_onPointer);
     HardwareKeyboard.instance.removeHandler(_onKey);
     _surprise.dispose();
+    _surprise.idleLeft.removeListener(_onIdleWarning);
+    _surprise.now.removeListener(_onPickChanged);
+    _idleEntry?.remove();
     _title.dispose();
+    _card.dispose();
+    _favChanged.dispose();
     _health.dispose();
     _searchCtl.dispose();
     _liveScroll.dispose();
@@ -697,7 +719,7 @@ class _HomePageState extends State<HomePage> {
     _gen++;
     _saveVod();
     _vod = null;
-    _endSurprise();
+    _surprise.stop();
     _surprise.forget();
     _forgetSnapshots();
     _deferred.clear();
@@ -709,6 +731,7 @@ class _HomePageState extends State<HomePage> {
     _group = null;
     _setQuery('');
     _title.value = null;
+    _card.value = null;
     _playingUrl = null;
     _epgStatus = null;
     _epgBusy = false;
@@ -1076,6 +1099,7 @@ class _HomePageState extends State<HomePage> {
       _profile = null;
       _future = null;
       _title.value = null;
+      _card.value = null;
       _playingUrl = null;
       _group = null;
       _epgStatus = null;
@@ -1108,11 +1132,7 @@ class _HomePageState extends State<HomePage> {
     if (sdb == null) return;
     // Imagens e sinopses dos episódios vêm do próprio servidor da lista.
     final (int? sid, String? plot) = sdb.seriesInfo(c.name);
-    final Profile? p = _profile;
-    final CatalogDb? db = _db;
-    final ApiAccess? api = (p == null || db == null)
-        ? null
-        : deriveApiAccess(p.url, db.sampleItemUrl());
+    final ApiAccess? api = _api();
     setState(() {
       _seriesOpen = (
         series: c,
@@ -1120,7 +1140,7 @@ class _HomePageState extends State<HomePage> {
         plot: plot,
         extra: (sid == null || api == null)
             ? null
-            : fetchSeriesInfo(api, sid, allowInsecure: p!.allowInsecure),
+            : fetchSeriesInfo(api, sid, allowInsecure: _profile!.allowInsecure),
       );
     });
   }
@@ -1156,6 +1176,7 @@ class _HomePageState extends State<HomePage> {
       ),
       episode: true,
     );
+    _card.value = (Section.series, series);
     setState(() => _episode = (series: series, eps: eps, i: i));
   }
 
@@ -1316,10 +1337,7 @@ class _HomePageState extends State<HomePage> {
       expire: Duration(minutes: _carouselExpire()),
       onScreens: (int n) => _user?.setPref('carousel.screens', '$n'),
       preview: _carouselPreview(),
-      // Sem som só no sorteio: a prévia toca no volume de antes.
-      volume: _player.state.volume == 0
-          ? (_surpriseVolume ?? 0)
-          : _player.state.volume,
+      volume: _player.state.volume,
       onPreview: (bool on) =>
           _user?.setPref('carousel.preview', on ? '1' : '0'),
     );
@@ -1384,6 +1402,8 @@ class _HomePageState extends State<HomePage> {
       favoriteUrls: (_section == Section.live && _group == favoritesGroup)
           ? user.favorites(Section.live)
           : null,
+      isFavorite: (Channel c) => _isFavoriteIn(Section.live, c),
+      onFavorite: (Channel c) => _flipFavorite(Section.live, c),
     );
     if (c != null && mounted) {
       _play(c);
@@ -1416,20 +1436,45 @@ class _HomePageState extends State<HomePage> {
       favs.contains(c.url) ||
       c.versions.any((ChannelVersion v) => favs.contains(v.channel.url));
 
-  void _toggleFavorite(Channel c, bool favorite) {
+  bool _isFavoriteIn(Section s, Channel c) =>
+      _isFavorite(c, _user?.favorites(s) ?? const <String>{});
+
+  void _toggleFavorite(Channel c, bool favorite, {Section? section}) {
     final UserData? u = _user;
     if (u == null) return;
+    final Section s = section ?? _section;
     if (favorite) {
       // Tira o cartão e qualquer versão dele que tenha sido marcada.
-      u.setFavorite(_section, c, favorite: false);
+      u.setFavorite(s, c, favorite: false);
       for (final ChannelVersion v in c.versions) {
-        u.setFavorite(_section, v.channel, favorite: false);
+        u.setFavorite(s, v.channel, favorite: false);
       }
     } else {
-      u.setFavorite(_section, c, favorite: true);
+      u.setFavorite(s, c, favorite: true);
     }
+    _favChanged.value++;
     setState(() {});
   }
+
+  void _flipFavorite(Section s, Channel c) =>
+      _toggleFavorite(c, _isFavoriteIn(s, c), section: s);
+
+  /// Coração do que está tocando, nos controles do player. No sorteio ele
+  /// fica na faixa.
+  Widget _playerFavorite() => ListenableBuilder(
+    listenable: Listenable.merge(<Listenable>[_card, _favChanged]),
+    builder: (BuildContext context, Widget? _) {
+      final (Section, Channel)? c = _card.value;
+      if (c == null) return const SizedBox.shrink();
+      final bool fav = _isFavoriteIn(c.$1, c.$2);
+      return IconButton(
+        tooltip: fav ? tr.removeFavorite : tr.addFavorite,
+        color: fav ? Colors.redAccent : Colors.white,
+        icon: Icon(fav ? Icons.favorite : Icons.favorite_border),
+        onPressed: () => _flipFavorite(c.$1, c.$2),
+      );
+    },
+  );
 
   /// Clique num filme: abre os detalhes no espaço da lista. Nas séries e
   /// nos canais, o clique continua como antes.
@@ -1438,21 +1483,42 @@ class _HomePageState extends State<HomePage> {
       _onItemTap(c);
       return;
     }
-    final Profile? p = _profile;
-    final CatalogDb? db = _db;
-    final ApiAccess? api = (p == null || db == null)
-        ? null
-        : deriveApiAccess(p.url, db.sampleItemUrl());
-    final int? sid = streamIdFromUrl(c.url);
     setState(() {
       _detail = c;
-      _detailExtra = (api == null || sid == null)
-          ? null
-          : fetchVodInfo(api, sid, allowInsecure: p!.allowInsecure);
+      _detailExtra = _movieExtra(c);
     });
   }
 
+  ApiAccess? _api() {
+    final Profile? p = _profile;
+    final CatalogDb? db = _db;
+    return (p == null || db == null)
+        ? null
+        : deriveApiAccess(p.url, db.sampleItemUrl());
+  }
+
+  Future<MovieExtra?>? _movieExtra(Channel c) {
+    final ApiAccess? api = _api();
+    final int? sid = streamIdFromUrl(c.url);
+    return (api == null || sid == null)
+        ? null
+        : fetchVodInfo(api, sid, allowInsecure: _profile!.allowInsecure);
+  }
+
+  /// Fecha a sinopse da sugestão, e o tempo dela volta a correr.
+  void _closePick() {
+    if (_pickOpen == null) return;
+    _surprise.held = false;
+    if (mounted) setState(() => _pickOpen = null);
+  }
+
+  /// Trocou de sugestão, escolheu algo ou parou: a sinopse era da outra.
+  void _onPickChanged() {
+    if (!identical(_pickOpen?.pick, _surprise.now.value)) _closePick();
+  }
+
   void _closeDetail() {
+    _closePick();
     if (_detail != null || _seriesOpen != null) {
       setState(() {
         _detail = null;
@@ -1518,17 +1584,21 @@ class _HomePageState extends State<HomePage> {
   }
 
   void _play(Channel c, {bool episode = false}) {
-    _endSurprise();
+    _surprise.stop();
     _cancelNext();
     _newVideo();
     // Tocar outra coisa sai do modo "episódio de série".
-    if (!episode) _episode = null;
+    if (!episode) {
+      _episode = null;
+      _card.value = (_section, c);
+    }
     if (c.isGroup) {
       unawaited(_playGroup(c, _playOrder(c), 0));
       return;
     }
     final int token = ++_playToken;
-    final bool live = _section == Section.live;
+    // Episódio pode vir da sugestão, com a lista nos canais.
+    final bool live = !episode && _section == Section.live;
     _watchLive(live ? c : null, url: c.url, label: c.name);
     setState(() {
       _title.value = c.name;
@@ -1701,27 +1771,13 @@ class _HomePageState extends State<HomePage> {
     _surprise.only.value = Section.values
         .where((Section s) => s.name == user.pref('surprise.only'))
         .firstOrNull;
-    if (user.pref('surprise.muted') == '1' && _player.state.volume > 0) {
-      _surpriseVolume = _player.state.volume;
-      unawaited(_player.setVolume(0));
-    }
     setState(() {
       _episode = null;
       _title.value = null;
+      _card.value = null;
       _playingUrl = null;
       _surprise.start();
     });
-  }
-
-  /// Escolheu algo: o sorteio para e o som volta ao que era.
-  SurprisePick? _endSurprise() {
-    final SurprisePick? p = _surprise.stop();
-    final double? volume = _surpriseVolume;
-    _surpriseVolume = null;
-    if (volume != null && _player.state.volume == 0) {
-      unawaited(_player.setVolume(volume));
-    }
-    return p;
   }
 
   void _toggleSurprise() {
@@ -1731,20 +1787,8 @@ class _HomePageState extends State<HomePage> {
       return;
     }
     _user?.setPref('surprise.auto', '0');
-    setState(_endSurprise);
+    setState(_surprise.stop);
     unawaited(_player.stop());
-  }
-
-  void _muteSurprise() {
-    final double v = _player.state.volume;
-    if (v > 0) {
-      _surpriseVolume = v;
-      unawaited(_player.setVolume(0));
-    } else {
-      unawaited(_player.setVolume(_surpriseVolume ?? 100));
-      _surpriseVolume = null;
-    }
-    _user?.setPref('surprise.muted', v > 0 ? '1' : '0');
   }
 
   /// Só canais, só filmes, só séries ou tudo. O que está tocando só é
@@ -1757,12 +1801,238 @@ class _HomePageState extends State<HomePage> {
 
   void _onSurpriseEnd(SurpriseEnd why) {
     if (!mounted) return;
-    setState(_endSurprise);
+    setState(_surprise.stop);
     if (why == SurpriseEnd.failing) {
       unawaited(_surpriseFailed());
       return;
     }
-    _toast(why == SurpriseEnd.idle ? tr.surpriseIdle : tr.surpriseNothing);
+    if (why == SurpriseEnd.nothing) {
+      _toast(tr.surpriseNothing);
+      return;
+    }
+    // Não há mais o que ver em tela cheia, e o aviso fica na principal.
+    final VideoState? v = _videoKey.currentState;
+    if (v != null && v.isFullscreen()) unawaited(v.exitFullscreen());
+    setState(() => _idleToken = _playToken);
+  }
+
+  // Aviso de que vai parar por falta de uso: por cima de tudo, para aparecer
+  // também em tela cheia.
+  OverlayEntry? _idleEntry;
+  // Parou por falta de uso: fica escrito até o usuário voltar.
+  int? _idleToken;
+
+  void _onIdleWarning() {
+    if (_surprise.idleLeft.value == null) {
+      _idleEntry?.remove();
+      _idleEntry = null;
+      return;
+    }
+    if (_idleEntry != null || !mounted) return;
+    _idleEntry = OverlayEntry(
+      builder: (BuildContext context) => Positioned(
+        left: 0,
+        right: 0,
+        bottom: 90,
+        child: Center(
+          child: ValueListenableBuilder<int?>(
+            valueListenable: _surprise.idleLeft,
+            builder: (BuildContext context, int? left, Widget? _) =>
+                _idleCard(tr.stillThere(left ?? 0), tr.stillThereYes, () {
+                  _lastInput = DateTime.now();
+                  _surprise.idleLeft.value = null;
+                }),
+          ),
+        ),
+      ),
+    );
+    Overlay.of(context, rootOverlay: true).insert(_idleEntry!);
+  }
+
+  Widget _idleCard(String text, String action, VoidCallback onPressed) => Card(
+    elevation: 8,
+    child: Padding(
+      padding: const EdgeInsets.fromLTRB(18, 12, 12, 12),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          const Icon(Icons.bedtime_outlined),
+          const SizedBox(width: 12),
+          Flexible(child: Text(text)),
+          const SizedBox(width: 16),
+          FilledButton(onPressed: onPressed, child: Text(action)),
+        ],
+      ),
+    ),
+  );
+
+  Future<Synopsis> _synopsisOf(SurprisePick p) async {
+    final Channel c = p.item;
+    switch (p.section) {
+      case Section.live:
+        final Programme? now = _nowOn(
+          c,
+          DateTime.now().millisecondsSinceEpoch ~/ 1000,
+        );
+        String hhmm(int secs) {
+          final DateTime d = DateTime.fromMillisecondsSinceEpoch(secs * 1000);
+          return '${d.hour.toString().padLeft(2, '0')}:'
+              '${d.minute.toString().padLeft(2, '0')}';
+        }
+        return now == null
+            ? const Synopsis()
+            : Synopsis(
+                facts: <String>[
+                  now.title,
+                  '${hhmm(now.start)}–${hhmm(now.stop)}',
+                ],
+                text: now.descr,
+              );
+      case Section.movies:
+        final MovieExtra? x = await _movieExtra(c);
+        return Synopsis(
+          facts: <String>[
+            if (c.year ?? yearFromName(c.name) case final int y) '$y',
+            if (x?.durationSecs case final int d) durationText(d),
+            ?x?.genre,
+          ],
+          text: x?.plot,
+        );
+      case Section.series:
+        final Episode e = p.episode!;
+        final (int? sid, String? plot) =
+            _series?.seriesInfo(c.name) ?? (null, null);
+        final ApiAccess? api = _api();
+        final SeriesExtra? x = (sid == null || api == null)
+            ? null
+            : await fetchSeriesInfo(
+                api,
+                sid,
+                allowInsecure: _profile!.allowInsecure,
+              );
+        final EpisodeExtra? ex = x?.of(e.season, e.episode);
+        final String text = <String>[
+          ?(x?.plot ?? plot),
+          if (ex?.plot case final String t) '${episodeLabel(e)}: $t',
+        ].join('\n\n');
+        return Synopsis(
+          facts: <String>[
+            tr.seasonN(e.season),
+            tr.episodeN(e.episode),
+            if (ex?.durationSecs case final int d) durationText(d),
+          ],
+          text: text.isEmpty ? null : text,
+        );
+    }
+  }
+
+  /// Sinopse do sorteado, no lado esquerdo como as outras. Enquanto ela está
+  /// aberta, ele não é trocado.
+  void _togglePick(SurprisePick p) {
+    if (_pickOpen != null) {
+      _closePick();
+      return;
+    }
+    final Channel c = p.item;
+    final (int? sid, String? plot) = p.section == Section.series
+        ? (_series?.seriesInfo(c.name) ?? (null, null))
+        : (null, null);
+    final ApiAccess? api = _api();
+    _surprise.held = true;
+    setState(
+      () => _pickOpen = (
+        pick: p,
+        movie: p.section == Section.movies ? _movieExtra(c) : null,
+        plot: plot,
+        series: (sid == null || api == null)
+            ? null
+            : fetchSeriesInfo(api, sid, allowInsecure: _profile!.allowInsecure),
+        live: p.section == Section.live ? _synopsisOf(p) : null,
+      ),
+    );
+  }
+
+  Widget _pickPanel() {
+    final (
+      :SurprisePick pick,
+      :Future<MovieExtra?>? movie,
+      :String? plot,
+      :Future<SeriesExtra?>? series,
+      :Future<Synopsis>? live,
+    ) = _pickOpen!;
+    final Channel c = pick.item;
+    final Key key = ValueKey<String>('pick:${pick.url}');
+    final bool fav = _isFavoriteIn(pick.section, c);
+    void flip() => _flipFavorite(pick.section, c);
+    void keep() => _keepSurprise(fromStart: false);
+    switch (pick.section) {
+      case Section.live:
+        return ChannelPanel(
+          key: key,
+          name: c.name,
+          logo: c.logo,
+          synopsis: live!,
+          favorite: fav,
+          onBack: _closePick,
+          onWatch: keep,
+          onToggleFavorite: flip,
+        );
+      case Section.movies:
+        return MoviePanel(
+          key: key,
+          movie: c,
+          extra: movie,
+          preferred: c,
+          favorite: fav,
+          onBack: _closePick,
+          onPlay: (_) => keep(),
+          onToggleFavorite: flip,
+        );
+      case Section.series:
+        return SeriesPanel(
+          key: key,
+          title: c.name,
+          cover: c.logo,
+          episodes: pick.episodes,
+          plot: plot,
+          extra: series,
+          lastUrl: pick.url,
+          favorite: fav,
+          onBack: _closePick,
+          onToggleFavorite: flip,
+          onPick: (Channel ep) {
+            final int i = pick.episodes.indexWhere(
+              (Episode e) => e.url == ep.url,
+            );
+            if (i == pick.index) {
+              keep();
+            } else if (i >= 0) {
+              _playEpisode(c, pick.episodes, i);
+            }
+          },
+        );
+    }
+  }
+
+  /// A sinopse em tela cheia, onde não há lado esquerdo: janela sobre o vídeo.
+  Future<void> _showSynopsis(BuildContext context, SurprisePick p) async {
+    _surprise.held = true;
+    final bool keep = await showSynopsis(
+      context,
+      title: p.item.name,
+      cover: p.item.logo,
+      icon: p.section == Section.live
+          ? Icons.live_tv_outlined
+          : Icons.movie_outlined,
+      synopsis: _synopsisOf(p),
+      favorites: _favChanged,
+      isFavorite: () => _isFavoriteIn(p.section, p.item),
+      onFavorite: () => _flipFavorite(p.section, p.item),
+    );
+    _surprise.held = false;
+    if (keep && mounted && identical(_surprise.now.value, p)) {
+      _keepSurprise(fromStart: false);
+    }
   }
 
   Future<void> _surpriseFailed() async {
@@ -1775,7 +2045,7 @@ class _HomePageState extends State<HomePage> {
   /// Fica com o sorteado: segue tocando sem abrir de novo, e passa a valer
   /// como escolha do usuário (histórico, próximo episódio, vigia do canal).
   void _keepSurprise({required bool fromStart}) {
-    final SurprisePick? p = _endSurprise();
+    final SurprisePick? p = _surprise.stop();
     if (p == null) return;
     _cancelNext();
     _newVideo();
@@ -1785,6 +2055,7 @@ class _HomePageState extends State<HomePage> {
     final String name = e == null
         ? p.item.name
         : '${p.item.name} S${two(e.season)}E${two(e.episode)}';
+    _card.value = (p.section, p.item);
     setState(() {
       _title.value = name;
       _playingUrl = p.url;
@@ -1827,9 +2098,15 @@ class _HomePageState extends State<HomePage> {
   Widget _surpriseBar({bool fullscreen = false}) => SurpriseBar(
     surprise: _surprise,
     onKeep: _keepSurprise,
-    onMute: _muteSurprise,
     onOnly: _setSurpriseOnly,
     onCategories: fullscreen ? null : () => unawaited(_askSurprise()),
+    favorites: _favChanged,
+    isFavorite: (SurprisePick p) => _isFavoriteIn(p.section, p.item),
+    onFavorite: (SurprisePick p) => _flipFavorite(p.section, p.item),
+    onSynopsis: (BuildContext c, SurprisePick p) =>
+        fullscreen ? unawaited(_showSynopsis(c, p)) : _togglePick(p),
+    seconds: _surpriseSeconds,
+    onSeconds: (int s) => _user?.setPref('surprise.seconds', '$s'),
   );
 
   /// Passa a vigiar [card] (ao vivo) ou, com null, para de vigiar.
@@ -2070,6 +2347,7 @@ class _HomePageState extends State<HomePage> {
     setState(() {
       _down = null;
       _title.value = null;
+      _card.value = null;
       _playingUrl = null;
     });
   }
@@ -2253,10 +2531,11 @@ class _HomePageState extends State<HomePage> {
   /// Versão escolhida à mão: fica guardada como a preferida deste cartão
   /// e toca (se não abrir, tenta as outras).
   void _playVersion(Channel card, Channel version) {
-    _endSurprise();
+    _surprise.stop();
     _cancelNext();
     _newVideo();
     _episode = null;
+    _card.value = (_section, card);
     final ChannelVersion v = card.versions.firstWhere(
       (ChannelVersion x) => x.channel.url == version.url,
     );
@@ -2592,6 +2871,7 @@ class _HomePageState extends State<HomePage> {
                       fullscreenBar: _titleBar(
                         surprise: _surpriseBar(fullscreen: true),
                       ),
+                      favoriteButton: _playerFavorite(),
                       episodeMode: _episode != null,
                       onPrevious: (_episode != null && _episode!.i > 0)
                           ? () => _stepEpisode(-1)
@@ -2617,6 +2897,14 @@ class _HomePageState extends State<HomePage> {
                     right: 12,
                     child: _surpriseBar(),
                   ),
+                  if (_idleToken == _playToken && !_surprise.active)
+                    Center(
+                      child: _idleCard(
+                        tr.surpriseIdle,
+                        tr.surpriseResume,
+                        () => unawaited(_startSurprise()),
+                      ),
+                    ),
                   if (_down case final ({int token, bool refused}) d
                       when d.token == _playToken)
                     Center(child: _outageCard(refused: d.refused)),
@@ -2696,6 +2984,7 @@ class _HomePageState extends State<HomePage> {
       favorites: user.favoriteList(_section).length,
     );
     if (c == null || !mounted) return;
+    _closePick();
     setState(() {
       _group = c.group;
       _detail = null;
@@ -2776,6 +3065,8 @@ class _HomePageState extends State<HomePage> {
       selected: _section,
       onChanged: (Section s) => setState(() {
         _section = s;
+        _pickOpen = null;
+        _surprise.held = false;
         _detail = null;
         _seriesOpen = null;
         _group = null;
@@ -2926,6 +3217,9 @@ class _HomePageState extends State<HomePage> {
         lastUrl: _user?.pref('last.${open.series.name}'),
         onPick: _onEpisodePicked,
         onBack: _closeDetail,
+        favorite: _isFavorite(open.series, favs),
+        onToggleFavorite: () =>
+            _toggleFavorite(open.series, _isFavorite(open.series, favs)),
       );
     }
 
@@ -2950,6 +3244,7 @@ class _HomePageState extends State<HomePage> {
         },
       );
     }
+    if (_pickOpen != null) panel = _pickPanel();
     // StackFit.expand: a grade escondida mede zero; sem isso o painel
     // ficava com largura zero e não aparecia.
     body = Stack(

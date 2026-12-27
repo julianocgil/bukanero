@@ -838,7 +838,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get surpriseOff => 'Parar Sorpréndeme (y no empezar solo al abrir)';
 
   @override
-  String get surpriseKeep => 'Seguir viendo esto';
+  String get surpriseKeep => 'Seguir viendo';
 
   @override
   String get watchFromStart => 'Ver desde el principio';
@@ -863,7 +863,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get surpriseStart => 'Listo';
 
   @override
-  String get surpriseIdle => 'Sorpréndeme se detuvo: 15 minutos sin actividad.';
+  String get surpriseIdle => 'Sorpréndeme se detuvo: 30 minutos sin actividad.';
 
   @override
   String get surpriseNothing =>
@@ -912,4 +912,21 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get accessOffText =>
       'Responde, pero rechazó hasta la lista, así que no es solo este canal. Comprueba tu acceso con quien te da la lista.';
+
+  @override
+  String get synopsis => 'Sinopsis';
+
+  @override
+  String get noSynopsis => 'Sin sinopsis para este título.';
+
+  @override
+  String stillThere(int n) {
+    return '¿Sigues ahí? Sorpréndeme se detendrá en $n s.';
+  }
+
+  @override
+  String get stillThereYes => 'Aquí estoy';
+
+  @override
+  String get surpriseResume => 'Reanudar';
 }

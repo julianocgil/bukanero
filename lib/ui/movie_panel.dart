@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../data/series_info.dart';
 import '../domain/channel.dart';
 import 'cover_image.dart';
+import 'synopsis_dialog.dart';
 import '../l10n/tr.dart';
 
 /// Detalhes do filme no espaço da lista (o vídeo continua ao lado): fundo,
@@ -53,12 +54,7 @@ class _MoviePanelState extends State<MoviePanel> {
     });
   }
 
-  static String _duration(int secs) {
-    final int min = (secs / 60).round();
-    return min >= 60
-        ? tr.durationHours(min ~/ 60, (min % 60).toString().padLeft(2, '0'))
-        : tr.durationMinutes(min);
-  }
+  static String _duration(int secs) => durationText(secs);
 
   /// Ano: o do detalhe do filme, o da lista, ou o do nome (deste cartão ou
   /// de uma das versões).
@@ -182,16 +178,8 @@ class _MoviePanelState extends State<MoviePanel> {
                               identical(_pick, widget.preferred) ? null : _pick,
                             ),
                           ),
-                          OutlinedButton.icon(
-                            icon: Icon(
-                              widget.favorite
-                                  ? Icons.favorite
-                                  : Icons.favorite_border,
-                              color: widget.favorite ? Colors.redAccent : null,
-                            ),
-                            label: Text(
-                              widget.favorite ? tr.favorited : tr.addFavorite,
-                            ),
+                          FavoriteButton(
+                            favorite: widget.favorite,
                             onPressed: widget.onToggleFavorite,
                           ),
                         ],

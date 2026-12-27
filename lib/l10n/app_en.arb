@@ -232,7 +232,7 @@
   "surprise": "Surprise me",
   "surpriseOn": "Surprise me: plays random clips while you choose",
   "surpriseOff": "Stop Surprise me (and don't start it when the app opens)",
-  "surpriseKeep": "Keep watching this",
+  "surpriseKeep": "Keep watching",
   "watchFromStart": "Watch from the beginning",
   "surpriseNext": "Next",
   "surpriseCategories": "Choose the Surprise me categories",
@@ -240,7 +240,7 @@
   "surpriseAskText": "While you haven't picked anything, Surprise me plays random clips from these categories. Hidden ones and sexual content are never included.",
   "surpriseAny": "Anything goes",
   "surpriseStart": "Done",
-  "surpriseIdle": "Surprise me stopped: 15 minutes with no activity.",
+  "surpriseIdle": "Surprise me stopped: 30 minutes with no activity.",
   "surpriseNothing": "Surprise me: nothing to pick from in the chosen categories.",
   "surpriseFailing": "Surprise me stopped: several in a row did not open.",
   "resumedAt": "Resumed at {time}",
@@ -253,5 +253,10 @@
   "serverDownText": "The playlist server (or your internet) is not responding. When it comes back, {name} opens by itself.",
   "serverTryNow": "Try now",
   "accessOff": "The server refused your playlist",
-  "accessOffText": "It responds, but refused even the playlist, so this is not just this channel. Check your access with your playlist provider."
+  "accessOffText": "It responds, but refused even the playlist, so this is not just this channel. Check your access with your playlist provider.",
+  "synopsis": "Synopsis",
+  "noSynopsis": "No synopsis for this one.",
+  "stillThere": "Still there? Surprise me will stop in {n} s.",
+  "stillThereYes": "I'm here",
+  "surpriseResume": "Resume"
 }

@@ -5,6 +5,7 @@ import '../data/series_info.dart';
 import '../domain/channel.dart';
 import '../domain/series.dart';
 import 'cover_image.dart';
+import 'synopsis_dialog.dart';
 import '../l10n/tr.dart';
 
 String _two(int n) => n.toString().padLeft(2, '0');
@@ -41,6 +42,8 @@ class SeriesPanel extends StatefulWidget {
     required this.episodes,
     required this.onPick,
     required this.onBack,
+    required this.favorite,
+    required this.onToggleFavorite,
     this.lastUrl,
     this.plot,
     this.extra,
@@ -50,6 +53,8 @@ class SeriesPanel extends StatefulWidget {
   /// Episódio escolhido para tocar.
   final ValueChanged<Channel> onPick;
   final VoidCallback onBack;
+  final bool favorite;
+  final VoidCallback onToggleFavorite;
 
   final String title;
   final String? cover;
@@ -260,6 +265,11 @@ class _SeriesPanelState extends State<SeriesPanel> {
                           ? t.textTheme.titleLarge
                           : t.textTheme.headlineSmall,
                     ),
+                  ),
+                  const SizedBox(width: 8),
+                  FavoriteButton(
+                    favorite: widget.favorite,
+                    onPressed: widget.onToggleFavorite,
                   ),
                 ],
               ),

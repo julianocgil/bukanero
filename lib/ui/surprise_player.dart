@@ -27,15 +27,16 @@ class SurprisePlayer {
   /// Um já mostrado ainda pode voltar (não foi ocultado depois).
   final bool Function(SurprisePick p) allowed;
 
-  /// Último movimento do usuário: sem ninguém há [_idleLimit], para (o
-  /// sorteio ocupa uma tela do plano).
+  /// Último movimento do usuário: sem ninguém há [idleLimit], avisa e, se
+  /// ninguém responder, para (o sorteio ocupa uma tela do plano).
   final DateTime Function() lastActivity;
   final void Function(SurpriseEnd why) onEnd;
 
   /// Quanto fica em cada um. Lido enquanto toca: mudar vale na hora.
   final Duration Function() clip;
 
-  static const Duration _idleLimit = Duration(minutes: 15);
+  static Duration idleLimit = const Duration(minutes: 30);
+  static const Duration _idleWarning = Duration(seconds: 60);
   static const Duration _stall = Duration(seconds: 8);
   static const int _maxFailures = 8;
 
@@ -47,6 +48,17 @@ class SurprisePlayer {
 
   /// Já com imagem (dá para continuar assistindo).
   final ValueNotifier<bool> ready = ValueNotifier<bool>(false);
+
+  /// Quanto do tempo deste já passou (0 a 1).
+  final ValueNotifier<double> progress = ValueNotifier<double>(0);
+
+  /// Vai parar por falta de uso em tantos segundos; null = ninguém sumiu.
+  final ValueNotifier<int?> idleLeft = ValueNotifier<int?>(null);
+
+  /// Enquanto lê a sinopse, o tempo não corre.
+  bool held = false;
+
+  Timer? _idleTimer;
 
   final SurpriseHistory _history = SurpriseHistory();
   final Random _rnd = Random();
@@ -63,7 +75,22 @@ class SurprisePlayer {
     _leave();
     _history.dropForward();
     _on = true;
+    _idleTimer?.cancel();
+    _idleTimer = Timer.periodic(
+      const Duration(seconds: 1),
+      (_) => _checkIdle(),
+    );
     unawaited(_run(++_token));
+  }
+
+  void _checkIdle() {
+    final Duration left =
+        idleLimit + _idleWarning - DateTime.now().difference(lastActivity());
+    if (left <= Duration.zero) {
+      _end(SurpriseEnd.idle);
+    } else {
+      idleLeft.value = left <= _idleWarning ? left.inSeconds + 1 : null;
+    }
   }
 
   void next() {
@@ -85,10 +112,13 @@ class SurprisePlayer {
   /// Para de sortear e devolve o que estava tocando. O vídeo continua: quem
   /// chama decide se fica com ele, troca ou para.
   SurprisePick? stop() {
+    held = false;
     final SurprisePick? p = now.value;
     _leave();
     _on = false;
     _token++;
+    _idleTimer?.cancel();
+    idleLeft.value = null;
     now.value = null;
     ready.value = false;
     return p;
@@ -97,6 +127,9 @@ class SurprisePlayer {
   void dispose() {
     _on = false;
     _token++;
+    _idleTimer?.cancel();
+    progress.dispose();
+    idleLeft.dispose();
     now.dispose();
     ready.dispose();
     only.dispose();
@@ -106,9 +139,6 @@ class SurprisePlayer {
     int failures = 0;
     bool goBack = back;
     while (token == _token) {
-      if (DateTime.now().difference(lastActivity()) > _idleLimit) {
-        return _end(SurpriseEnd.idle);
-      }
       _leave();
       final SurprisePick? seen = goBack
           ? _history.back(allowed)
@@ -117,6 +147,7 @@ class SurprisePlayer {
       final SurprisePick? p = seen ?? draw();
       if (p == null) return _end(SurpriseEnd.nothing);
       ready.value = false;
+      progress.value = 0;
       now.value = p;
       final bool ok = await _open(p, token);
       if (token != _token) return;
@@ -195,6 +226,8 @@ class SurprisePlayer {
     Duration last = player.state.position;
     while (token == _token && played < clip()) {
       await Future<void>.delayed(tick);
+      if (token != _token) return;
+      if (held) continue;
       if (player.state.completed) return;
       if (!player.state.playing) continue;
       final Duration at = player.state.position;
@@ -202,6 +235,7 @@ class SurprisePlayer {
       last = at;
       if (still >= _stall) return;
       played += tick;
+      progress.value = min(1, played.inMilliseconds / clip().inMilliseconds);
     }
   }
 }

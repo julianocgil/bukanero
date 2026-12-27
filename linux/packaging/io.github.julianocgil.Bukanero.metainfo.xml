@@ -89,6 +89,15 @@
   </supports>
 
   <releases>
+    <release version="0.9.8" date="2026-12-27">
+      <description>
+        <ul>
+          <li>Surprise me: progress bar, time selector, synopsis and favorite button on the bar, and a smaller bar on small screens</li>
+          <li>Surprise me warns before stopping when nobody is around, after 30 minutes</li>
+          <li>Favorite button in the player, in the series page and in the guide details</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.9.7" date="2026-12-26">
       <description>
         <ul>

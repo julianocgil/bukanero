@@ -837,7 +837,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'Stop Surprise me (and don\'t start it when the app opens)';
 
   @override
-  String get surpriseKeep => 'Keep watching this';
+  String get surpriseKeep => 'Keep watching';
 
   @override
   String get watchFromStart => 'Watch from the beginning';
@@ -863,7 +863,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get surpriseIdle =>
-      'Surprise me stopped: 15 minutes with no activity.';
+      'Surprise me stopped: 30 minutes with no activity.';
 
   @override
   String get surpriseNothing =>
@@ -912,4 +912,21 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get accessOffText =>
       'It responds, but refused even the playlist, so this is not just this channel. Check your access with your playlist provider.';
+
+  @override
+  String get synopsis => 'Synopsis';
+
+  @override
+  String get noSynopsis => 'No synopsis for this one.';
+
+  @override
+  String stillThere(int n) {
+    return 'Still there? Surprise me will stop in $n s.';
+  }
+
+  @override
+  String get stillThereYes => 'I\'m here';
+
+  @override
+  String get surpriseResume => 'Resume';
 }
