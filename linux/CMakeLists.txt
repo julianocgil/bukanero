@@ -16,6 +16,10 @@ cmake_policy(SET CMP0063 NEW)
 # Load bundled libraries from the lib/ directory relative to the binary.
 set(CMAKE_INSTALL_RPATH "$ORIGIN/lib")
 
+# Nada do caminho de quem compila dentro dos binários: nem nas mensagens de erro
+# (__FILE__) nem, mais abaixo, onde os plugins procuram bibliotecas.
+add_compile_options("-ffile-prefix-map=${CMAKE_SOURCE_DIR}/=")
+
 # Root filesystem for cross-building.
 if(FLUTTER_TARGET_PLATFORM_SYSROOT)
   set(CMAKE_SYSROOT ${FLUTTER_TARGET_PLATFORM_SYSROOT})
@@ -78,6 +82,14 @@ if(DEFINED ENV{FLATPAK_ID})
   set(MIMALLOC_USE_STATIC_LIBS OFF CACHE BOOL "" FORCE)
 endif()
 include(flutter/generated_plugins.cmake)
+
+# Os plugins só procuram bibliotecas ao lado deles. O padrão gravaria a pasta de
+# compilação, que não existe no computador de quem instala.
+foreach(plugin ${FLUTTER_PLUGIN_LIST})
+  set_target_properties(${plugin}_plugin PROPERTIES
+    BUILD_WITH_INSTALL_RPATH TRUE
+    INSTALL_RPATH "$ORIGIN")
+endforeach(plugin)
 
 
 # === Installation ===

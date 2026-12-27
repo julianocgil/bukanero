@@ -8,14 +8,18 @@ cd "$(dirname "$0")/../.."
 APP_ID=io.github.julianocgil.Bukanero
 VERSION=$(sed -n 's/^version: *\([0-9.]*\).*/\1/p' pubspec.yaml)
 ARCH=amd64
-OUT=build/deb
+OUT=$PWD/build/deb
+REF=${REF:-HEAD}
 ROOT="$OUT/bukanero_${VERSION}_${ARCH}"
 
-# Do zero: reaproveitando, o Flutter pode manter a fonte de ícones antiga e os
-# ícones novos saem em branco.
-rm -rf build/linux .dart_tool/flutter_build
-flutter build linux --release
-BUNDLE=build/linux/x64/release/bundle
+# Compila uma cópia do que está commitado, numa pasta neutra: o Flutter grava o
+# caminho do projeto no app, e assim a pasta pessoal não vai junto. Também sai
+# sempre do zero (reaproveitando, os ícones novos podem sair em branco).
+SRC=$(mktemp -d /tmp/bukanero-build.XXXXXX)
+trap 'rm -rf "$SRC"' EXIT
+git archive "$REF" | tar x -C "$SRC"
+(cd "$SRC" && flutter pub get && flutter build linux --release)
+BUNDLE=$SRC/build/linux/x64/release/bundle
 
 rm -rf "$ROOT"
 mkdir -p "$ROOT/DEBIAN" "$ROOT/opt/bukanero" "$ROOT/usr/bin" \
@@ -27,6 +31,19 @@ cp "linux/packaging/$APP_ID.desktop" "$ROOT/usr/share/applications/"
 for s in 16 24 32 48 64 128 256 512; do
   mkdir -p "$ROOT/usr/share/icons/hicolor/${s}x${s}/apps"
   cp "linux/packaging/icons/$s.png" "$ROOT/usr/share/icons/hicolor/${s}x${s}/apps/$APP_ID.png"
+done
+
+# Confere antes de empacotar: nada da pasta pessoal, e as bibliotecas só são
+# procuradas dentro do próprio app.
+if grep -rlaF "$HOME" "$ROOT"; then
+  echo "ERRO: a pasta pessoal aparece nos arquivos acima." >&2
+  exit 1
+fi
+for f in "$ROOT"/opt/bukanero/bukanero "$ROOT"/opt/bukanero/lib/*.so; do
+  if readelf -d "$f" | grep -E 'R(UN)?PATH' | grep -vE '\[\$ORIGIN(/lib)?\]'; then
+    echo "ERRO: $f procura bibliotecas fora do app." >&2
+    exit 1
+  fi
 done
 
 SIZE=$(du -sk "$ROOT" | cut -f1)
